@@ -10,6 +10,8 @@ needs Katherine to create a free Cloudflare account. See "Waiting on Katherine" 
 
 - GitHub repository (public): https://github.com/jkcmishler/texas-government-mapped
 - Work branch: `phase-0-setup`
+- Live address (behind a Cloudflare Access sign-in until launch):
+  https://texas-government-mapped.jkcorleymishler.workers.dev/
 
 ## Phase checklist
 
