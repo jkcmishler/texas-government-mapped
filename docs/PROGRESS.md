@@ -5,8 +5,9 @@ The plan is in `docs/BUILD_MANUAL.md`; the rules are in `CLAUDE.md`.
 
 ## Where we are
 
-**Current phase:** Phase 0 (setup). Everything is done except connecting Cloudflare, which
-needs Katherine to create a free Cloudflare account. See "Waiting on Katherine" below.
+**Current phase:** Phase 0 (setup). All three "done when" checks have passed. Remaining: Katherine
+looks at the preview after signing in, then merges `phase-0-setup` into `main` through a pull
+request. After that, Phase 1.
 
 - GitHub repository (public): https://github.com/jkcmishler/texas-government-mapped
 - Work branch: `phase-0-setup`
@@ -34,7 +35,7 @@ needs Katherine to create a free Cloudflare account. See "Waiting on Katherine" 
 | `npm run dev` shows a placeholder home page | Done, Dec. 18, 2026 | Opened http://localhost:4321/ and saw the placeholder page |
 | `docs/PROGRESS.md` exists | Done, Dec. 18, 2026 | This file |
 | GitHub repository created | Done, Dec. 18, 2026 | Public repo `jkcmishler/texas-government-mapped`; `main` and `phase-0-setup` pushed |
-| Cloudflare Workers connected; a branch push creates a Preview link | **Not started**: needs a Cloudflare account. Settings file `wrangler.jsonc` is ready | `npx wrangler deploy --dry-run` found and packaged the built site (19 files), Dec. 18, 2026 |
+| Cloudflare Workers connected; a branch push creates a Preview link | Done, Dec. 18, 2026 (Katherine to confirm by eye) | Push of `phase-0-setup` commit 5d211f6 gave a successful Workers Builds check on GitHub, built as Preview `phase-0-setup`. Preview link: https://phase-0-setup-texas-government-mapped.jkcorleymishler.workers.dev/ . Without sign-in it redirects to the Cloudflare Access login, as intended. (From outside, a made-up preview name also redirects to the login, so seeing the page needs Katherine to sign in) |
 | `main` is protected | Done, Dec. 18, 2026 | GitHub ruleset "Protect main (publishing gate)" (id 29944844). GitHub's rules check for `main` lists: no deletion, no force-overwrite, changes only through a pull request; the work branch has no rules |
 
 ## Versions installed (checked against npm on Dec. 18, 2026)
@@ -142,9 +143,23 @@ placeholder page live once Cloudflare is connected.
   Cloudflare Access service token stored as a GitHub Secret. Advisory readers who need to see
   a preview must be added to the Access policy by email.
 
+### Dec. 18, 2026: Cloudflare connected
+- Katherine created the Cloudflare account, connected the GitHub repository with Workers
+  Builds, and turned on Cloudflare Access (Zero Trust free plan) for **All traffic** with the
+  **Cloudflare account** policy.
+- First build had no build command ("None"); Katherine set it to `npm run build`, and the
+  retried build of `main` succeeded.
+- Live address: https://texas-government-mapped.jkcorleymishler.workers.dev/ . Checked with
+  `curl`: a visitor who is not signed in is redirected (HTTP 302) to the Access login page and
+  receives none of the site's content.
+- First Preview build failed: `npx wrangler preview` requires a `previews` block in
+  `wrangler.jsonc` (it may be empty). Added `"previews": {}`; the next Preview build passed.
+- Not yet on `main`: `workers_dev`, `preview_urls`, `previews` and `.node-version`. They take
+  effect on the live site once `phase-0-setup` is merged.
+
 ## Waiting on Katherine
 
-1. Create a free Cloudflare account at cloudflare.com, then tell Claude Code. Next steps:
-   connect the GitHub repository in Workers Builds (settings listed in the Workers session
-   entry above), confirm the placeholder deploys from `main`, then push a test branch and
-   confirm it gets a Preview link.
+1. Open the Preview link, sign in, and confirm it shows the placeholder page:
+   https://phase-0-setup-texas-government-mapped.jkcorleymishler.workers.dev/
+2. Merge `phase-0-setup` into `main` through a pull request (Claude Code opens it; Katherine
+   clicks **Merge**).
