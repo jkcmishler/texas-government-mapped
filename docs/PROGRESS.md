@@ -1,0 +1,113 @@
+# Progress: Texas Government, Mapped
+
+Claude Code updates this file at the end of every work session. Newest session first.
+The plan is in `docs/BUILD_MANUAL.md`; the rules are in `CLAUDE.md`.
+
+## Where we are
+
+**Current phase:** Phase 0 (setup). The local part is done. The online part (GitHub,
+Cloudflare, branch protection) is waiting on Katherine's decisions; see "Waiting on
+Katherine" below.
+
+## Phase checklist
+
+- [ ] **Phase 0: Setup** (in progress)
+- [ ] Phase 1: Data foundation and triple-check tools
+- [ ] Phase 2: Research and data entry
+- [ ] Phase 3: Pages and features
+- [ ] Phase 4: Visuals
+- [ ] Phase 5: Quality pass
+- [ ] Phase 6: Automation and handoff
+- [ ] Phase 7: Launch
+- [ ] Phase 8: Session additions
+
+### Phase 0 definition of done (BUILD_MANUAL.md §10)
+
+| Item | Status | How it was checked |
+|---|---|---|
+| Install Astro, TypeScript, zod, Pagefind, D3, Playwright | Done, Dec. 18, 2026 | `npm run build` and `npm run test` both succeed |
+| Folder structure from §4 | Done, Dec. 18, 2026 | Folders created; empty ones hold a `.gitkeep` file so git keeps them |
+| `npm run dev` shows a placeholder home page | Done, Dec. 18, 2026 | Opened http://localhost:4321/ and saw the placeholder page |
+| `docs/PROGRESS.md` exists | Done, Dec. 18, 2026 | This file |
+| GitHub repository created | **Not started**: needs Katherine's decisions | |
+| Cloudflare Workers connected; a branch push creates a Preview link | **Not started**: needs a Cloudflare account. Settings file `wrangler.jsonc` is ready | `npx wrangler deploy --dry-run` found and packaged the built site (19 files), Dec. 18, 2026 |
+| `main` is protected | **Not started**: needs the repository first | |
+
+## Versions installed (checked against npm on Dec. 18, 2026)
+
+| Tool | Version | Note |
+|---|---|---|
+| Node.js | 24.13.0 (already on this Mac) | Node 24 is a supported long-term-support release; Node 26 is the newest one. No upgrade needed now |
+| Astro | 7.5.2 | |
+| TypeScript | 6.0.3 | TypeScript 7.1 exists, but Astro's type checker (`@astrojs/check` 0.9.12) supports only TypeScript 5 or 6 |
+| zod | 4.6.7 | |
+| Pagefind | 1.6.0 | Runs at the end of `npm run build` |
+| D3 | 7.9.2 | |
+| Playwright | 1.66.1, with `@axe-core/playwright` 4.14.1 | Chromium test browser installed |
+| Wrangler (Cloudflare's tool) | 4.176.0 | Branch Previews need 4.135.0 or later |
+
+## Known issues
+
+- `npm audit` reports 4 "moderate" warnings in `css-what`, a package Astro uses at build time
+  to tidy SVG images. The only offered fix downgrades Astro to version 5, which is not
+  acceptable. The risk is low (it only touches our own SVG files during the build, never
+  visitor input). Recheck when Astro updates.
+- An extra copy of the installed packages sits in `node_modules.nosync/` (about 290 MB) from
+  a first setup attempt. iCloud skips it and git ignores it. It can be deleted with
+  Katherine's OK.
+
+## Session log
+
+### Dec. 18, 2026: Phase 0, local setup
+**Done:**
+- Read `CLAUDE.md` and `docs/BUILD_MANUAL.md` in full.
+- Created `package.json`, `astro.config.mjs`, `tsconfig.json`, `site.config.json`,
+  `.gitignore`, `.env.example`, `playwright.config.ts`.
+- Built a placeholder home page (`src/pages/index.astro`, layout in `src/layouts/Base.astro`).
+  It reads the site name from `site.config.json` and contains no facts.
+- Added two browser tests (`tests/home.spec.ts`): the page loads, and it has no detectable
+  accessibility problems (WCAG 2.2 AA rules), on desktop and phone sizes. All 4 pass.
+- Kept iCloud from syncing generated folders (details in the `CLAUDE.md` iCloud section,
+  updated this session because the `.nosync` symlink plan does not work with npm 11).
+- Started a local git repository on the branch `phase-0-setup`.
+
+**Not yet available (built in Phase 1):** `npm run validate` and `npm run lint:copy`.
+
+**Decisions made:**
+- `npm run build` runs `astro check` (type checking), then `astro build`, then Pagefind.
+- Tests run against the built site (`astro preview`), on port 4322, so they never collide
+  with `npm run dev` on 4321.
+
+**Findings that affect the plan:**
+- GitHub's branch protection is free only for **public** repositories (checked GitHub docs,
+  Dec. 18, 2026). A private repository needs GitHub Pro.
+- GitHub never lets someone approve their own pull request. Claude Code pushes using
+  Katherine's GitHub login, so pull requests are hers, and a "1 approval required" rule would
+  block her. See the recommended setup in "Waiting on Katherine."
+- Cloudflare's docs now say new static sites should "start with Cloudflare Workers"; Cloudflare
+  Pages is still supported on all plans and still makes a preview link for every branch.
+
+### Dec. 18, 2026: hosting switched to Cloudflare Workers
+- Katherine chose **Cloudflare Workers** instead of Cloudflare Pages.
+- Added `wrangler.jsonc` (static files only, from `./dist`, no server code), installed
+  Wrangler 4.176.0, and confirmed with a dry run that it packages the built site.
+- Updated `CLAUDE.md` and `docs/BUILD_MANUAL.md` (tech stack and Phase 0) to say Workers.
+- Settings to use when connecting in the Cloudflare dashboard (Workers Builds):
+  production branch `main`; build command `npm run build`; deploy command
+  `npx wrangler deploy`; preview builds turned on, with Preview command
+  `npx wrangler preview`. Preview links on `workers.dev` carry a "noindex" header, so search
+  engines skip them.
+
+**Next:** Katherine's decisions below, then create the GitHub repository, connect Cloudflare,
+and protect `main`.
+
+## Waiting on Katherine
+
+1. Public or private GitHub repository (recommended: public).
+2. Which email the public commit history shows (recommended: GitHub's private "noreply"
+   address, already set for this repository only).
+3. OK to push a first commit to `main`, which will put the placeholder page live on a
+   Cloudflare `*.workers.dev` address.
+4. Create a free Cloudflare account (she does this herself).
+
+(Decided Dec. 18, 2026: host on Cloudflare Workers, not Pages.)

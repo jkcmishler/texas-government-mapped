@@ -1,0 +1,28 @@
+# Installed packages and build output (kept out of iCloud via *.nosync folders)
+node_modules
+node_modules.nosync/
+dist
+dist.nosync/
+.astro
+.astro.nosync/
+*.nosync
+
+# Git's own folder (this project keeps it in .git.nosync so iCloud skips it)
+.git.nosync/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Wrangler's local working files
+.wrangler/
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+
+# Mac and editor clutter
+.DS_Store
+*.swp

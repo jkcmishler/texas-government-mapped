@@ -1,0 +1,11 @@
+{
+  "site_name": "Texas Government, Mapped",
+  "site_name_note": "Working title. Change it here.",
+  "site_url": "",
+  "contact_email": "",
+  "license": { "text_and_data": "CC BY 4.0", "code": "MIT" },
+  "stale_days": { "fast_changing_in_session": 7, "default": 90 },
+  "fast_changing_tables": ["officeholders", "committees", "powers", "deadlines", "relationships"],
+  "session_mode": { "regular_session_start": "", "regular_session_end": "", "special_sessions": [], "note": "Fill in from verified sources in Phase 2. Controls the automation schedule." },
+  "check2": { "openai_model": "", "gemini_model": "", "monthly_cost_limit_usd": null, "note": "Chosen in Phase 1 after checking each company's current API docs." }
+}

@@ -1,0 +1,11 @@
+// Cloudflare Workers settings for hosting this site.
+// The site is fully pre-built by `npm run build`, so Cloudflare only serves the files in ./dist;
+// there is no server code ("main" is deliberately absent).
+// Docs: https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/
+{
+  "name": "texas-government-mapped",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./dist"
+  }
+}
