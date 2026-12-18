@@ -1,0 +1,347 @@
+---
+// Interactive "Who runs Texas" map. Point at (or tab to, or tap) any part of government to see
+// what it does, how it is chosen, and the sources. Layout positions live here; facts do not.
+import type { NodeDetail, Edge } from '../lib/powermap';
+
+interface Props {
+  nodes: NodeDetail[];
+  edges: Edge[];
+}
+const { nodes, edges } = Astro.props;
+
+const W = 1180;
+const H = 560;
+type Box = { x: number; y: number; w: number; h: number };
+const NW = 240, NH = 62;
+const at = (x: number, y: number, w = NW, h = NH): Box => ({ x, y, w, h });
+const LAYOUT: Record<string, Box> = {
+  'texas-voters': at(40, 22, 1100, 50),
+  governor: at(40, 150),
+  'secretary-of-state': at(40, 232),
+  'attorney-general': at(40, 314),
+  comptroller: at(40, 396),
+  'land-commissioner': at(40, 478),
+  'lieutenant-governor': at(300, 150),
+  'agriculture-commissioner': at(300, 232),
+  'railroad-commission': at(300, 314),
+  'state-board-of-education': at(300, 396),
+  'texas-legislature': at(610, 140, 290, 290),
+  'texas-senate': at(635, 186),
+  'texas-house': at(635, 268),
+  'speaker-of-the-house': at(635, 350),
+  'legislative-budget-board': at(625, 470, 300),
+  'supreme-court': at(930, 150, 210),
+  'court-of-criminal-appeals': at(930, 232, 210),
+};
+const COLUMNS = [
+  { label: 'Executive', x: 40, branch: 'executive' },
+  { label: 'Legislative', x: 610, branch: 'legislative' },
+  { label: 'Judicial', x: 930, branch: 'judicial' },
+];
+
+const shown = nodes.filter((n) => LAYOUT[n.id]);
+const group = shown.find((n) => n.id === 'texas-legislature');
+const boxes = shown.filter((n) => n.id !== 'texas-legislature' && n.id !== 'texas-voters');
+const voters = shown.find((n) => n.id === 'texas-voters');
+
+// Wrap a label onto at most two lines of roughly `max` characters.
+function wrap(text: string, max = 24): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [''];
+  for (const w of words) {
+    const cur = lines[lines.length - 1];
+    if ((cur + ' ' + w).trim().length > max && cur) lines.push(w);
+    else lines[lines.length - 1] = (cur + ' ' + w).trim();
+  }
+  return lines.slice(0, 2);
+}
+
+// Boxes whose name needs two lines are made taller so the name and the badge never overlap.
+for (const n of shown) {
+  const b = LAYOUT[n.id];
+  if (n.id !== 'texas-legislature' && n.id !== 'texas-voters' && wrap(n.short, Math.floor(b.w / 9.4)).length > 1) b.h = 80;
+}
+const payload = JSON.stringify({ nodes: shown, edges, layout: LAYOUT });
+---
+<div class="pm" data-powermap={payload}>
+  <p class="pm-hint" id="pm-hint">
+    Point at any part of the map, or tab to it, to see what it does and how it is chosen.
+    Click or press Enter to keep a card open. Press Escape to close it.
+  </p>
+  <div class="pm-scroll">
+    <div class="pm-stage">
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="pm-title" aria-describedby="pm-hint" class="pm-svg">
+        <title id="pm-title">Map of Texas state government</title>
+        <defs>
+          <marker id="pm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="pm-arrowhead" />
+          </marker>
+        </defs>
+
+        {COLUMNS.map((c) => (
+          <text x={c.x} y={124} class={`pm-col pm-col--${c.branch}`}>{c.label}</text>
+        ))}
+
+        {group && (
+          <g class="pm-node pm-node--group pm-b-legislative" data-id={group.id} tabindex="0" role="button" aria-label={`${group.name}. ${group.summary?.text ?? ''}`}>
+            <rect x={LAYOUT[group.id].x} y={LAYOUT[group.id].y} width={LAYOUT[group.id].w} height={LAYOUT[group.id].h} rx="10" class="pm-group" />
+            <text x={LAYOUT[group.id].x + 16} y={LAYOUT[group.id].y + 28} class="pm-group-label">{group.name}</text>
+          </g>
+        )}
+
+        <g class="pm-edges" aria-hidden="true"></g>
+
+        {voters && (
+          <g class="pm-node pm-node--voters" data-id={voters.id} tabindex="0" role="button" aria-label={`${voters.name}. ${voters.summary?.text ?? ''}`}>
+            <rect x={LAYOUT[voters.id].x} y={LAYOUT[voters.id].y} width={LAYOUT[voters.id].w} height={LAYOUT[voters.id].h} rx="25" class="pm-voters" />
+            <text x={LAYOUT[voters.id].x + LAYOUT[voters.id].w / 2} y={LAYOUT[voters.id].y + 31} text-anchor="middle" class="pm-voters-label">{voters.name}</text>
+          </g>
+        )}
+
+        {boxes.map((n) => {
+          const b = LAYOUT[n.id];
+          const lines = wrap(n.short, Math.floor(b.w / 9.4));
+          return (
+            <g class={`pm-node pm-b-${n.branch}`} data-id={n.id} tabindex="0" role="button">
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="8" class="pm-box" />
+              <rect x={b.x} y={b.y} width="6" height={b.h} rx="3" class="pm-tab" />
+              {lines.map((l, i) => (
+                <text x={b.x + 18} y={b.y + (lines.length === 1 ? 27 : 22) + i * 18} class="pm-label">{l}</text>
+              ))}
+              {n.badge && <text x={b.x + 18} y={b.y + b.h - 11} class="pm-badge">{n.badge}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  </div>
+  <div class="pm-card" role="region" aria-live="polite" aria-label="Details" hidden></div>
+</div>
+
+<style is:global>
+  .pm .pm-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .pm .pm-edge-halo { fill: none; stroke: #fdfdfb; stroke-width: 7; }
+  .pm .pm-edge-label { font-size: 12.5px; fill: var(--ink); paint-order: stroke; stroke: #fdfdfb; stroke-width: 5px; stroke-linejoin: round; font-weight: 600; }
+  .pm .pm-card { position: absolute; z-index: 5; width: min(360px, 92vw); background: var(--card); border: 1px solid #b9bfb8; border-top: 5px solid var(--c, var(--ink));
+    border-radius: 10px; box-shadow: 0 12px 28px rgba(20, 30, 25, .18); padding: 14px 16px 12px; font-size: 15.5px; line-height: 1.45; }
+  .pm .pm-card h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.25; }
+  .pm .pm-card h4 { margin: 10px 0 2px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .pm .pm-card ul { margin: 0; padding-left: 1.1em; }
+  .pm .pm-card li { margin: 2px 0; }
+  .pm .pm-card sup a { font-size: 11px; text-decoration: none; padding: 0 2px; }
+  .pm .pm-card .pm-srcs { margin-top: 10px; border-top: 1px solid #e2e5e0; padding-top: 8px; font-size: 13px; color: var(--muted); }
+  .pm .pm-card .pm-srcs ol { padding-left: 1.4em; margin: 4px 0 0; }
+  .pm .pm-card .pm-draft { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6a4a00; background: #fff3d6; border: 1px solid #e6c77a; border-radius: 4px; padding: 1px 6px; margin-bottom: 6px; }
+  .pm .pm-card .pm-close { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px 6px; }
+</style>
+
+<style>
+  .pm { position: relative; --exec: #0f7a5c; --legis: #b06a00; --judic: #7d4aa6; --ink: #1d2320; --muted: #4d5651; --line: #c9cec8; --card: #ffffff; }
+  .pm-hint { color: var(--muted); font-size: 1rem; margin: 0 0 .75rem; }
+  .pm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; background:
+      radial-gradient(circle at 1px 1px, #e3e6e1 1px, transparent 0) 0 0 / 22px 22px, #fdfdfb; }
+  .pm-stage { position: relative; min-width: 760px; }
+  .pm-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+  .pm-col { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+  .pm-col--executive { fill: var(--exec); } .pm-col--legislative { fill: var(--legis); } .pm-col--judicial { fill: var(--judic); }
+  .pm-node { cursor: pointer; outline: none; }
+  .pm-box { fill: #fff; stroke: #b9bfb8; stroke-width: 1; transition: stroke .15s, filter .15s; }
+  .pm-tab { fill: var(--c); }
+  .pm-b-executive { --c: var(--exec); } .pm-b-legislative { --c: var(--legis); } .pm-b-judicial { --c: var(--judic); }
+  .pm-label { font-size: 16px; font-weight: 600; fill: var(--ink); }
+  .pm-badge { font-size: 12.5px; fill: var(--muted); }
+  .pm-group { fill: color-mix(in srgb, var(--legis) 6%, transparent); stroke: color-mix(in srgb, var(--legis) 45%, transparent); stroke-dasharray: 5 4; }
+  .pm-group-label { font-size: 14px; font-weight: 700; fill: var(--legis); }
+  .pm-voters { fill: #eef1ec; stroke: #9aa39a; }
+  .pm-voters-label { font-size: 16px; font-weight: 700; fill: var(--ink); letter-spacing: .04em; }
+  .pm-node:hover .pm-box, .pm-node:focus-visible .pm-box, .pm-node.is-active .pm-box { stroke: var(--c); stroke-width: 2.5; filter: drop-shadow(0 3px 6px rgba(0,0,0,.12)); }
+  .pm-node:focus-visible .pm-box, .pm-node:focus-visible .pm-voters, .pm-node:focus-visible .pm-group { stroke: var(--ink); stroke-width: 3; }
+  .pm-node.is-active .pm-voters, .pm-node:hover .pm-voters { stroke: var(--ink); stroke-width: 2; }
+  .pm.has-active .pm-node:not(.is-active):not(.is-linked):not(.pm-node--group) { opacity: .38; }
+  .pm-node.is-linked .pm-box { stroke: var(--c); stroke-width: 2; }
+  .pm-arrowhead { fill: var(--ink); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pm-card:not([hidden]) { animation: pm-in .14s ease-out; }
+    @keyframes pm-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  }
+  @media print { .pm-hint, .pm-scroll { display: none; } }
+</style>
+
+<script>
+  type Ref = { id: string; sourceTitle: string; locator: string; deepLink: string; archiveUrl: string; evidence: string; status: string };
+  type Line = { text: string; ref: Ref };
+  type N = { id: string; name: string; branch: string; summary: Line | null; chosen: Line[]; roles: Line[]; powers: Line[] };
+  type E = { id: string; from: string; to: string; label: string };
+  type Box = { x: number; y: number; w: number; h: number };
+
+  const root = document.querySelector<HTMLElement>('[data-powermap]');
+  if (root) {
+    const { nodes, edges, layout } = JSON.parse(root.dataset.powermap!) as { nodes: N[]; edges: E[]; layout: Record<string, Box> };
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const svg = root.querySelector('svg')!;
+    const edgeLayer = root.querySelector('.pm-edges')!;
+    const card = root.querySelector<HTMLElement>('.pm-card')!;
+    const stage = root.querySelector<HTMLElement>('.pm-stage')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    let pinned: string | null = null;
+    let hideTimer = 0;
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    function anchor(b: Box, toward: Box) {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const tx = toward.x + toward.w / 2, ty = toward.y + toward.h / 2;
+      if (Math.abs(tx - cx) > (b.w + toward.w) / 2 - 10) {
+        return { x: tx > cx ? b.x + b.w : b.x, y: cy, side: 'h' as const };
+      }
+      return { x: cx, y: ty > cy ? b.y + b.h : b.y, side: 'v' as const };
+    }
+
+    function drawEdges(id: string) {
+      edgeLayer.replaceChildren();
+      if (id === 'texas-voters') return; // too many lines; elected parts are highlighted instead
+      const pairs = new Map<string, { from: string; to: string; labels: string[] }>();
+      for (const e of edges) {
+        if (e.from !== id && e.to !== id) continue;
+        if (e.from === 'texas-voters' || e.label === 'part of') continue;
+        const key = `${e.from}>${e.to}`;
+        const p = pairs.get(key) ?? { from: e.from, to: e.to, labels: [] };
+        if (!p.labels.includes(e.label)) p.labels.push(e.label);
+        pairs.set(key, p);
+      }
+      for (const e of pairs.values()) {
+        const a = layout[e.from], b = layout[e.to];
+        if (!a || !b) continue;
+        const p = anchor(a, b), q = anchor(b, a);
+        const dx = (q.x - p.x) * 0.5, dy = (q.y - p.y) * 0.5;
+        const c1 = p.side === 'h' ? `${p.x + dx},${p.y}` : `${p.x},${p.y + dy}`;
+        const c2 = q.side === 'h' ? `${q.x - dx},${q.y}` : `${q.x},${q.y - dy}`;
+        const d = `M${p.x},${p.y} C${c1} ${c2} ${q.x},${q.y}`;
+        for (const cls of ['pm-edge-halo', 'pm-edge']) {
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('class', cls);
+          if (cls === 'pm-edge') path.setAttribute('marker-end', 'url(#pm-arrow)');
+          edgeLayer.append(path);
+        }
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', String((p.x + q.x) / 2));
+        t.setAttribute('y', String((p.y + q.y) / 2 - 6));
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('class', 'pm-edge-label');
+        t.textContent = e.labels.join(' · ');
+        edgeLayer.append(t);
+      }
+    }
+
+    function linkedIds(id: string) {
+      const s = new Set<string>();
+      for (const e of edges) {
+        if (e.label === 'part of') continue;
+        if (e.from === id) s.add(e.to);
+        if (e.to === id && e.from !== 'texas-voters') s.add(e.from);
+      }
+      return s;
+    }
+
+    function renderCard(n: N) {
+      const refs: Ref[] = [];
+      const mark = (r: Ref) => {
+        let i = refs.findIndex((x) => x.deepLink === r.deepLink && x.locator === r.locator);
+        if (i < 0) { refs.push(r); i = refs.length - 1; }
+        return `<sup><a href="#fact-${esc(r.id)}" aria-label="Source ${i + 1}: ${esc(r.locator)}">[${i + 1}]</a></sup>`;
+      };
+      const list = (title: string, lines: Line[]) => lines.length
+        ? `<h4>${title}</h4><ul>${lines.map((l) => `<li>${esc(l.text)}${mark(l.ref)}</li>`).join('')}</ul>` : '';
+      const draft = [n.summary?.ref, ...n.chosen.map((l) => l.ref), ...n.roles.map((l) => l.ref), ...n.powers.map((l) => l.ref)]
+        .some((r) => r && r.status === 'needs_verification');
+      const html = `
+        <button class="pm-close" type="button" aria-label="Close">×</button>
+        ${draft ? '<span class="pm-draft">Unverified draft</span>' : ''}
+        <h3>${esc(n.name)}</h3>
+        ${n.summary ? `<p style="margin:0">${esc(n.summary.text)}${mark(n.summary.ref)}</p>` : ''}
+        ${list('How chosen', n.chosen)}
+        ${list('Roles', n.roles)}
+        ${list('Powers', n.powers)}
+        <div class="pm-srcs">Sources<ol>${refs.map((r) => `<li>${esc(r.sourceTitle)}, ${esc(r.locator)}.
+          <a href="${esc(r.deepLink)}" target="_blank" rel="noopener">Go to passage</a> ·
+          <a href="${esc(r.archiveUrl)}" target="_blank" rel="noopener">Archived copy</a></li>`).join('')}</ol></div>`;
+      card.innerHTML = html;
+      card.style.setProperty('--c', getComputedStyle(root!).getPropertyValue(n.branch === 'legislative' ? '--legis' : n.branch === 'judicial' ? '--judic' : '--exec'));
+      card.querySelector('.pm-close')!.addEventListener('click', () => { pinned = null; hide(true); });
+    }
+
+    function place(id: string, linked: Set<string>) {
+      card.hidden = false;
+      const rr = root!.getBoundingClientRect();
+      const rectOf = (nid: string) => {
+        const r = root!.querySelector(`.pm-node[data-id="${nid}"] rect`)!.getBoundingClientRect();
+        return { x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height };
+      };
+      const n = rectOf(id);
+      const W = rr.width, cw = card.offsetWidth, ch = card.offsetHeight, gap = 12;
+      const clampX = (x: number) => Math.max(4, Math.min(x, W - cw - 4));
+      let left: number, top: number;
+      if (id === 'texas-voters') {
+        left = clampX(n.x + n.w / 2 - cw / 2); top = n.y + n.h + gap;
+      } else {
+        // Put the card on the side away from the parts it connects to, so the arrows stay visible.
+        const xs = [...linked].filter((l) => l !== 'texas-voters').map((l) => { const r = rectOf(l); return r.x + r.w / 2; });
+        const mid = n.x + n.w / 2;
+        const preferLeft = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length > mid : mid > W / 2;
+        const sideLeft = n.x - cw - gap, sideRight = n.x + n.w + gap;
+        const fits = (x: number) => x >= 4 && x + cw <= W - 4;
+        if (preferLeft && fits(sideLeft)) { left = sideLeft; top = n.y - 6; }
+        else if (!preferLeft && fits(sideRight)) { left = sideRight; top = n.y - 6; }
+        else { left = clampX(preferLeft ? n.x + n.w - cw : n.x); top = n.y + n.h + gap; }
+      }
+      card.style.left = `${left}px`;
+      card.style.top = `${Math.max(4, top)}px`;
+      void ch;
+    }
+
+    function show(id: string) {
+      const n = byId.get(id);
+      if (!n) return;
+      window.clearTimeout(hideTimer);
+      root!.classList.add('has-active');
+      const linked = id === 'texas-voters'
+        ? new Set(edges.filter((e) => e.from === 'texas-voters').map((e) => e.to))
+        : linkedIds(id);
+      root!.querySelectorAll<SVGGElement>('.pm-node').forEach((g) => {
+        g.classList.toggle('is-active', g.dataset.id === id);
+        g.classList.toggle('is-linked', linked.has(g.dataset.id!));
+      });
+      drawEdges(id);
+      renderCard(n);
+      place(id, linked);
+    }
+
+    function hide(force = false) {
+      if (pinned && !force) { show(pinned); return; }
+      root!.classList.remove('has-active');
+      root!.querySelectorAll('.pm-node').forEach((g) => g.classList.remove('is-active', 'is-linked'));
+      edgeLayer.replaceChildren();
+      card.hidden = true;
+    }
+    const softHide = () => { hideTimer = window.setTimeout(() => hide(), 180); };
+
+    root.querySelectorAll<SVGGElement>('.pm-node').forEach((g) => {
+      const id = g.dataset.id!;
+      g.addEventListener('mouseenter', () => show(id));
+      g.addEventListener('mouseleave', softHide);
+      g.addEventListener('focus', () => show(id));
+      g.addEventListener('blur', () => { if (!card.contains(document.activeElement)) softHide(); });
+      const toggle = () => { pinned = pinned === id ? null : id; if (pinned) show(id); else hide(true); };
+      g.addEventListener('click', (ev) => { ev.stopPropagation(); toggle(); });
+      g.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); }
+      });
+    });
+    card.addEventListener('mouseenter', () => window.clearTimeout(hideTimer));
+    card.addEventListener('mouseleave', softHide);
+    card.addEventListener('focusout', (ev) => { if (!card.contains(ev.relatedTarget as Node)) softHide(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { pinned = null; hide(true); } });
+    document.addEventListener('click', (ev) => { if (pinned && !card.contains(ev.target as Node)) { pinned = null; hide(true); } });
+  }
+</script>

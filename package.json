@@ -7,14 +7,16 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
+    "dev": "SHOW_DRAFT_FACTS=1 astro dev",
     "build": "astro check && astro build && pagefind --site dist",
     "preview": "astro preview",
     "test": "playwright test",
-    "postinstall": "node scripts/icloud-ignore.mjs"
+    "postinstall": "node scripts/icloud-ignore.mjs",
+    "build:draft": "SHOW_DRAFT_FACTS=1 npm run build"
   },
   "dependencies": {
     "astro": "^7.5.2",
+    "csv-parse": "^7.0.3",
     "d3": "^7.9.2",
     "zod": "^4.6.7"
   },
