@@ -127,6 +127,17 @@ placeholder page live once Cloudflare is connected.
   this Mac. (Cloudflare's build image preinstalls Node 22.23.4 and 24.22.1; Astro 7 needs
   22.23.4 or later.)
 
+### Dec. 18, 2026: previews behind a sign-in
+- Katherine wants Preview links to require a sign-in. Plan (from Cloudflare's "Cloudflare
+  Access" docs for Workers, checked Dec. 18, 2026): set up Cloudflare Zero Trust on the
+  free plan (Cloudflare asks for payment details even on the free plan, but does not charge),
+  then Worker > **Access** tab > **Protect this Worker behind Access** > **Previews only** >
+  policy **Cloudflare account** (only members of Katherine's Cloudflare account can sign
+  in). The live site stays public.
+- Later effect to remember: automated tests that open Preview links (Phase 5–6) will need a
+  Cloudflare Access service token stored as a GitHub Secret. Advisory readers who need to see
+  a preview must be added to the Access policy by email.
+
 ## Waiting on Katherine
 
 1. Create a free Cloudflare account at cloudflare.com, then tell Claude Code. Next steps:
