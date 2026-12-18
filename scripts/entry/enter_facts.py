@@ -1,5 +1,6 @@
 """Check-1 entry for the draft power map, Dec. 18, 2026 (batch 1: constitution and statewide
-offices; batch 2: state agencies).
+offices; batch 2: state agencies; batch 3: more agencies, ERCOT, the Legislative Council and
+the Office of Court Administration).
 Every evidence excerpt is checked word-for-word (after whitespace normalization) against the
 locally saved source before the CSVs are written. Fragments are joined with ' … '.
 Run with: python3 scripts/entry/totext.py sources-archive <text_dir>
@@ -30,6 +31,16 @@ BATCH2_STAMPS = {  # from the Wayback Machine's Save Page Now replies, Dec. 18, 
  "ED/htm/ED.61.htm":"20261218230919",
 }
 STAMP.update(BATCH2_STAMPS)
+BATCH3_STAMPS = {  # from the Wayback Machine's Save Page Now replies, Dec. 18, 2026
+ "UT/htm/UT.39.htm":"20261218233713",
+ "HS/htm/HS.1001.htm":"20261218233737",
+ "HR/htm/HR.40.htm":"20261218233801",
+ "WA/htm/WA.6.htm":"20261218233826",
+ "PW/htm/PW.11.htm":"20261218233850",
+ "GV/htm/GV.323.htm":"20261218233914",
+ "GV/htm/GV.72.htm":"20261218233939",
+}
+STAMP.update(BATCH3_STAMPS)
 def arch(path): return WB.format(ts=STAMP[path]) + "/" + path if path in STAMP else "FAILED"
 
 SOURCES = {
@@ -57,6 +68,14 @@ SOURCES = {
   "tx-gov-code-ch-571": ("Texas Government Code, Chapter 571: Texas Ethics Commission", "GV/htm/GV.571.htm"),
   "tx-gov-code-ch-325": ("Texas Government Code, Chapter 325: Sunset Law (Texas Sunset Act)", "GV/htm/GV.325.htm"),
   "tx-educ-code-ch-61": ("Texas Education Code, Chapter 61: Texas Higher Education Coordinating Board", "ED/htm/ED.61.htm"),
+  # batch 3
+  "tx-util-code-ch-39": ("Texas Utilities Code, Chapter 39: Restructuring of Electric Utility Industry", "UT/htm/UT.39.htm"),
+  "tx-health-safety-code-ch-1001": ("Texas Health and Safety Code, Chapter 1001: Department of State Health Services", "HS/htm/HS.1001.htm"),
+  "tx-hum-res-code-ch-40": ("Texas Human Resources Code, Chapter 40: Department of Family and Protective Services", "HR/htm/HR.40.htm"),
+  "tx-water-code-ch-6": ("Texas Water Code, Chapter 6: Texas Water Development Board", "WA/htm/WA.6.htm"),
+  "tx-parks-wildlife-code-ch-11": ("Texas Parks and Wildlife Code, Chapter 11: Parks and Wildlife Department", "PW/htm/PW.11.htm"),
+  "tx-gov-code-ch-323": ("Texas Government Code, Chapter 323: Texas Legislative Council", "GV/htm/GV.323.htm"),
+  "tx-gov-code-ch-72": ("Texas Government Code, Chapter 72: Office of Court Administration", "GV/htm/GV.72.htm"),
 }
 
 def norm(s): return re.sub(r"\s+", " ", s).strip()
@@ -500,6 +519,154 @@ power("txdot-highway-system","texas-department-of-transportation",
       "statute","Tex. Transp. Code sec. 201.103(a)","tx-transp-code-ch-201","201.103",
       "The commission shall plan and make policies for the location, construction, and maintenance of a comprehensive system of state highways and public roads.",
       changed_by="Legislature (statute)")
+
+
+# =====================================================================
+# BATCH 3 (entered Dec. 18, 2026)
+# =====================================================================
+NOT_ABOLISHED = "but is not abolished under that chapter"
+
+ent("department-of-state-health-services","Texas Department of State Health Services","agency","executive","appointed_single",
+    "DSHS performs only functions related to public health, including collecting health care data and maintaining the Texas Health Care Information Collection program.",
+    "tx-health-safety-code-ch-1001","Health and Safety Code Sec. 1001.002(c)","1001.002",
+    "the department performs only functions related to public health, including health care data collection and maintenance of the Texas Health Care Information Collection program",
+    short="Department of State Health Services", acr="DSHS", order=40.1)
+rel("hhsc-appoints-dshs-commissioner","health-and-human-services-commission","department-of-state-health-services","appoints","tx-health-safety-code-ch-1001",
+    "Health and Safety Code Sec. 1001.051(a)","1001.051",
+    "The executive commissioner shall appoint a commissioner of the department with the approval of the governor.",
+    count="the department's commissioner", cond="The appointment is made by HHSC's executive commissioner, with the approval of the governor",
+    notes="Government Code Sec. 524.0051 says the same for each health and human services agency (DSHS is one, Sec. 521.0001(5)) and adds that the agency commissioner serves at the executive commissioner's pleasure.")
+sunset("department-of-state-health-services","tx-health-safety-code-ch-1001","Health and Safety Code Sec. 1001.003","1001.003",
+    UNLESS + ", the department is abolished and this chapter expires September 1, 2027.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2027")
+
+ent("department-of-family-and-protective-services","Texas Department of Family and Protective Services","agency","executive","appointed_single",
+    "DFPS performs only functions related to child protective services, adult protective services (with some exceptions) and family support services.",
+    "tx-hum-res-code-ch-40","Human Resources Code Sec. 40.0025(b)","40.0025",
+    "the department performs only functions … related to the following services: (1) child protective services … (2) adult protective services, other than investigations … (3) family support services functions",
+    short="Department of Family and Protective Services", acr="DFPS", order=40.2)
+rel("governor-appoints-dfps-commissioner","governor","department-of-family-and-protective-services","appoints","tx-hum-res-code-ch-40",
+    "Human Resources Code Sec. 40.027(a)-(b)","40.027",
+    "The governor, with the advice and consent of the senate, shall appoint a commissioner. … The commissioner serves a term of two years.",
+    count="the commissioner", cond="With the advice and consent of the Senate", term="2 years",
+    notes="Checked against Government Code Sec. 524.0051 (HHSC's executive commissioner appoints the commissioner of each 'health and human services agency'): Sec. 521.0001(5) lists DSHS, not DFPS, as such an agency. Confirm in check 2.")
+sunset("department-of-family-and-protective-services","tx-hum-res-code-ch-40","Human Resources Code Sec. 40.003","40.003",
+    UNLESS + ", the department is abolished and this chapter expires September 1, 2027.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2027")
+
+ent("texas-water-development-board","Texas Water Development Board","board","executive","appointed_board",
+    "The Water Development Board is the state agency primarily responsible for water planning and for administering water financing for the state.",
+    "tx-water-code-ch-6","Water Code Sec. 6.011","6.011",
+    "The board is the state agency primarily responsible for water planning and for administering water financing for the state.",
+    short="Water Development Board", acr="TWDB", order=43.1)
+rel("governor-appoints-twdb-members","governor","texas-water-development-board","appoints","tx-water-code-ch-6",
+    "Water Code Secs. 6.052(a) and 6.056(a)","6.052",
+    "composed of three members who are appointed by the governor with the advice and consent of the senate … staggered terms of six years",
+    count="the 3 members", cond="With the advice and consent of the Senate", term="6 years, staggered",
+    notes="Sec. 6.052(a) also requires one member each with experience in engineering, finance, and law or business.")
+rel("governor-designates-twdb-chair","governor","texas-water-development-board","appoints","tx-water-code-ch-6",
+    "Water Code Sec. 6.059","6.059",
+    "The governor shall designate one member as chairman of the board to serve at the will of the governor.",
+    cond="From among the members. Serves at the governor's will")
+sunset("texas-water-development-board","tx-water-code-ch-6","Water Code Sec. 6.013","6.013",
+    "is subject to review under Chapter 325, Government Code (Texas Sunset Act), " + NOT_ABOLISHED + ". … reviewed during the period in which state agencies abolished in 2035",
+    "Reviewed under the Texas Sunset Act with the agencies due in 2035, but not abolished under it")
+
+ent("texas-parks-and-wildlife-department","Texas Parks and Wildlife Department","agency","executive","appointed_board",
+    "The Parks and Wildlife Department is a state agency under the policy direction of the Parks and Wildlife Commission.",
+    "tx-parks-wildlife-code-ch-11","Parks and Wildlife Code Sec. 11.011","11.011",
+    "The Parks and Wildlife Department is established as an agency of the state. It is under the policy direction of the Parks and Wildlife Commission.",
+    short="Parks and Wildlife Department", acr="TPWD", order=43.2)
+rel("governor-appoints-parks-and-wildlife-commission","governor","texas-parks-and-wildlife-department","appoints","tx-parks-wildlife-code-ch-11",
+    "Parks and Wildlife Code Secs. 11.012(a) and 11.013","11.012",
+    "consists of nine members appointed by the governor with the advice and consent of two-thirds of the members of the senate present and voting. … staggered terms of six years",
+    count="the 9 members of the Parks and Wildlife Commission", cond="With the advice and consent of two-thirds of senators present and voting",
+    term="6 years, staggered")
+rel("governor-designates-parks-and-wildlife-chair","governor","texas-parks-and-wildlife-department","appoints","tx-parks-wildlife-code-ch-11",
+    "Parks and Wildlife Code Sec. 11.014(a)","11.014",
+    "The governor shall designate a member of the commission as the presiding officer of the commission to serve in that capacity at the pleasure of the governor.",
+    cond="From among the commissioners. Serves as presiding officer at the governor's pleasure")
+sunset("texas-parks-and-wildlife-department","tx-parks-wildlife-code-ch-11","Parks and Wildlife Code Sec. 11.0111","11.0111",
+    UNLESS + ", the department is abolished September 1, 2035.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2035")
+
+ent("ercot-independent-organization","Independent organization for the ERCOT power region","other","executive","mixed",
+    "The organization certified for the ERCOT power region must ensure the regional electrical network's reliability and adequacy and nondiscriminatory access to transmission and distribution systems, among other duties.",
+    "tx-util-code-ch-39","Utilities Code Sec. 39.151(a)","39.151",
+    "ensure access to the transmission and distribution systems for all buyers and sellers of electricity on nondiscriminatory terms; (2) ensure the reliability and adequacy of the regional electrical network",
+    short="ERCOT independent organization", order=46.1,
+    notes="entity_type other: not a state agency like the others. A power region must establish it and the PUC certifies it (Sec. 39.151(a), (c)). The statute calls it the independent organization for the ERCOT power region; its legal name and nonprofit status need a second source before check 2. branch field is a placeholder.")
+rel("puc-oversees-ercot","public-utility-commission","ercot-independent-organization","oversees","tx-util-code-ch-39",
+    "Utilities Code Sec. 39.151(d)","39.151",
+    "is directly responsible and accountable to the commission. The commission has complete authority to oversee and investigate the independent organization's finances, budget, and operations",
+    cond="It is directly responsible and accountable to the PUC, which can oversee and investigate its finances, budget and operations")
+power("puc-approves-ercot-budget","public-utility-commission",
+      "Reviews the ERCOT power region organization's entire proposed annual budget and may approve, disapprove or modify any item in it.",
+      "statute","Tex. Util. Code sec. 39.151(d-1)","tx-util-code-ch-39","39.151",
+      "submit to the commission the organization's entire proposed annual budget … may approve, disapprove, or modify any item included in a proposed budget",
+      changed_by="Legislature (statute)")
+rel("ercot-board-puc-and-ceo-members","ercot-independent-organization","ercot-independent-organization","member_of","tx-util-code-ch-39",
+    "Utilities Code Sec. 39.151(g-1)(1), (3)","39.151",
+    "two members of the commission as ex officio nonvoting members … the chief executive officer of the independent organization as an ex officio nonvoting member",
+    count="Also on its board, without a vote: 2 PUC commissioners (one is the PUC's presiding officer) and the organization's chief executive",
+    notes="Self-referencing row used to carry board membership. Sec. 39.151(g-1)(1)(A) requires one of the two commissioners to be the PUC's presiding officer.")
+rel("ercot-board-counsellor-member","ercot-independent-organization","ercot-independent-organization","member_of","tx-util-code-ch-39",
+    "Utilities Code Sec. 39.151(g-1)(2)","39.151",
+    "the counsellor as an ex officio voting member representing residential and small commercial consumer interests",
+    count="Also on its board, with a vote: the counsellor, representing residential and small commercial consumers",
+    notes="Self-referencing row. 'Counsellor' is the statute's term; who that is needs a definition source.")
+sunset("ercot-independent-organization","tx-util-code-ch-39","Utilities Code Sec. 39.151(n)","39.151",
+    "subject to review under Chapter 325 … " + NOT_ABOLISHED + " … reviewed during the periods in which the Public Utility Commission of Texas is reviewed",
+    "Reviewed under the Texas Sunset Act whenever the PUC is reviewed, but not abolished under it")
+
+ent("ercot-board-selection-committee","ERCOT Board Selection Committee","committee","executive","appointed_board",
+    "The committee selects members of the ERCOT power region organization's governing body and designates its chair and vice chair.",
+    "tx-util-code-ch-39","Utilities Code Sec. 39.1513(d)","39.1513",
+    "The committee shall select members eligible under Section 39.151 to serve on the governing body … shall designate the chair and vice chair of the governing body from those members",
+    short="ERCOT board selection committee", order=46.2,
+    notes="Branch field is a placeholder: its 3 members are appointed by the governor, the lieutenant governor and the speaker.")
+for rid, who, ev in [("governor-appoints-ercot-selection-member","governor","one member appointed by the governor"),
+                     ("lieutenant-governor-appoints-ercot-selection-member","lieutenant-governor","one member appointed by the lieutenant governor"),
+                     ("speaker-appoints-ercot-selection-member","speaker-of-the-house","one member appointed by the speaker of the house of representatives")]:
+    rel(rid, who, "ercot-board-selection-committee", "appoints", "tx-util-code-ch-39", "Utilities Code Sec. 39.1513(a)", "39.1513", ev,
+        count="1 member")
+rel("ercot-selection-committee-picks-board","ercot-board-selection-committee","ercot-independent-organization","appoints","tx-util-code-ch-39",
+    "Utilities Code Secs. 39.151(g-1)(4) and 39.1513(d)","39.151",
+    "eight members selected by the selection committee under Section 39.1513 … shall designate the chair and vice chair of the governing body from those members",
+    count="8 board members", cond="The committee also designates the board's chair and vice chair from those members",
+    notes="Sec. 39.151(g-1)(4) requires executive-level experience in finance, business, engineering, trading, risk management, law or electric market design.")
+
+ent("texas-legislative-council","Texas Legislative Council","legislative_agency","legislative","mixed",
+    "The Texas Legislative Council assists the Legislature in drafting proposed legislation and studies the functions and problems of state agencies.",
+    "tx-gov-code-ch-323","Government Code Sec. 323.006(a)","323.006",
+    "study and investigate the functions and problems of state departments, agencies, and officers … assist the legislature in drafting proposed legislation",
+    short="Texas Legislative Council", acr="TLC", order=26)
+for rid, who in [("lieutenant-governor-co-chairs-tlc","lieutenant-governor"),("speaker-co-chairs-tlc","speaker-of-the-house")]:
+    rel(rid, who, "texas-legislative-council", "co_chairs", "tx-gov-code-ch-323", "Government Code Sec. 323.001(c)", "323.001",
+        "The lieutenant governor and the speaker are joint chairs of the council.")
+rel("lieutenant-governor-appoints-tlc-senators","lieutenant-governor","texas-legislative-council","appoints","tx-gov-code-ch-323",
+    "Government Code Sec. 323.001(b)(4)","323.001",
+    "six senators from various areas of the state appointed by the president of the senate",
+    count="6 senators", notes="The statute says 'president of the senate'; the lieutenant governor is president of the Senate (Tex. Const. art. 4, sec. 16(b)).")
+rel("speaker-appoints-tlc-members","speaker-of-the-house","texas-legislative-council","appoints","tx-gov-code-ch-323",
+    "Government Code Sec. 323.001(b)(5)","323.001",
+    "five other members of the house of representatives from various areas of the state appointed by the speaker",
+    count="5 other House members")
+rel("tlc-house-administration-chair-member","texas-legislative-council","texas-legislative-council","member_of","tx-gov-code-ch-323",
+    "Government Code Sec. 323.001(b)(3)","323.001",
+    "the chairman of the house administration committee",
+    count="Also a member: the chair of the House Administration Committee", notes="Self-referencing row used to carry membership.")
+
+ent("office-of-court-administration","Office of Court Administration","agency","judicial","n/a",
+    "The Office of Court Administration is a state agency that operates under the direction and supervision of the Supreme Court and its chief justice.",
+    "tx-gov-code-ch-72","Government Code Sec. 72.011(a)","72.011",
+    "The office of court administration is an agency of the state and operates under the direction and supervision of the supreme court and the chief justice of the supreme court.",
+    short="Office of Court Administration", acr="OCA", order=32,
+    notes="How its administrative director is appointed was not found in Government Code ch. 72 as fetched; not entered.")
+rel("supreme-court-oversees-oca","supreme-court","office-of-court-administration","oversees","tx-gov-code-ch-72",
+    "Government Code Sec. 72.011(a)","72.011",
+    "operates under the direction and supervision of the supreme court and the chief justice of the supreme court",
+    cond="It operates under the direction and supervision of the Supreme Court and the chief justice")
 
 
 if problems:

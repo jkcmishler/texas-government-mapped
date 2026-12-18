@@ -62,6 +62,33 @@ request. After that, Phase 1.
 
 ## Session log
 
+### Dec. 18, 2026: batch 3 on the draft power map (`power-map-draft`)
+
+Added 8 more parts of government, each from its governing law (7 new sources, 29 in all, all
+saved locally and on the Wayback Machine, all backups checked):
+Department of State Health Services (Health & Safety Code ch. 1001), Department of Family and
+Protective Services (Human Resources Code ch. 40), Water Development Board (Water Code ch. 6),
+Parks and Wildlife Department (Parks & Wildlife Code ch. 11), the independent organization for
+the ERCOT power region and the ERCOT board selection committee (Utilities Code ch. 39), Texas
+Legislative Council (Gov't Code ch. 323) and Office of Court Administration (Gov't Code ch. 72).
+
+- Totals: 36 entities, 82 relationships, 11 powers, all `needs_verification`.
+- DSHS and DFPS are both set to be abolished Sept. 1, 2027 unless continued (with HHSC and TWC).
+- DFPS head: Human Resources Code 40.027 says the governor appoints, with Senate consent. Gov't
+  Code 524.0051 says HHSC's executive commissioner appoints the head of each "health and human
+  services agency"; Gov't Code 521.0001(5) lists DSHS, not DFPS, as one. Entered as governor
+  appointment, with the reasoning in the row's notes for check 2.
+- ERCOT: the statute never names the organization; it is "the independent organization
+  certified for the ERCOT power region." Entered as entity_type `other` with that name. Its
+  legal name and nonprofit status need a second source. Board: 8 members selected by the
+  selection committee (one member each from the governor, lieutenant governor and speaker), plus
+  ex officio members (2 PUC commissioners and the CEO, nonvoting; the "counsellor", voting).
+  The PUC oversees it and may approve, disapprove or modify its budget.
+- OCA: who appoints its administrative director was not found in ch. 72 as fetched; not entered.
+- New relationship type on the map: `oversees` (PUC over ERCOT, Supreme Court over OCA), shown
+  in an "Overseen by" card section. Statute verbs are kept: "selected by" where the law says
+  select.
+
 ### Dec. 18, 2026: state agencies added to the draft power map (`power-map-draft`)
 
 Katherine asked to add state agencies. Added 11, all from their governing statutes, fetched

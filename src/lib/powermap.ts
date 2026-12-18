@@ -24,12 +24,14 @@ export interface NodeDetail {
   branch: string;
   summary: Line | null;
   chosen: Line[];
+  oversight: Line[];
   roles: Line[];
   powers: Line[];
   sunset: Line[];
   sunsetYear: string; // year the agency is abolished unless continued, from its Sunset row
   badge: string; // short "how chosen" label shown on the map itself
   group: 'core' | 'agency';
+  order: number;
 }
 
 export interface Edge {
@@ -51,6 +53,7 @@ const ROLE: Record<string, string> = {
   appoints: 'Appoints',
   confirms: 'Confirms appointments made by',
   member_of: 'Part of',
+  oversees: 'Oversees',
 };
 
 const EDGE_LABEL: Record<string, string> = {
@@ -61,6 +64,7 @@ const EDGE_LABEL: Record<string, string> = {
   co_chairs: 'co-chairs',
   member_of: 'part of',
   reviews_sunset: 'Sunset review',
+  oversees: 'oversees',
 };
 
 export function buildMap(entities: Row[], relationships: Row[], powers: Row[], sources: Row[]) {
@@ -71,8 +75,12 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
     // "Governor" -> "the governor"; names that are proper nouns stay as they are.
     return /^(Governor|Lieutenant governor|Speaker|Secretary of state|Attorney general|Comptroller|Land commissioner|Agriculture commissioner)$/.test(n)
       ? `the ${n.toLowerCase()}`
-      : n === 'Voters' ? 'Texas voters' : n === 'House' ? 'Texas House members' : n === 'Senate' ? 'the Texas Senate' : n;
+      : n === 'Voters' ? 'Texas voters' : n === 'House' ? 'Texas House members' : n === 'Senate' ? 'the Texas Senate'
+      : /(Commission|Board|Agency|Department|Council|Court|Committee|organization|Appeals|Administration|Services)$/i.test(n) ? `the ${n}` : n;
   };
+  // Shortest name for the small labels on the map: the acronym if there is one.
+  const acronymOf = new Map(entities.map((e) => [e.entity_id, e.acronym]));
+  const whoShort = (id: string) => acronymOf.get(id) || lower(id).replace(/^the /, '');
 
   const ref = (r: Row, id: string): FactRef => ({
     id,
@@ -98,6 +106,8 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
   // "2 members": one of several appointers.
   const isPartial = (r: Row) => r.relationship_type === 'appoints' && Boolean(r.count) && !isBody(r);
   const chairVerb = (r: Row) => (/designate/i.test(r.evidence) ? 'designate' : 'appoint');
+  // Use the statute's own verb: "selected" when the law says select and never appoint.
+  const pickedVerb = (r: Row) => (/select/i.test(r.evidence) && !/appoint/i.test(r.evidence) ? 'selected' : 'appointed');
   const tail = (r: Row, termLabel = 'Term') =>
     [r.conditions, r.term_length ? `${termLabel}: ${r.term_length}` : ''].filter(Boolean).map((t) => ` ${t}.`).join('');
   const shortOf = (id: string) => nameOf.get(id) ?? id;
@@ -107,8 +117,8 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
     const from = lower(r.from_id);
     if (r.relationship_type === 'co_chairs') return `Co-chaired by ${from}.`;
     if (isChair(r)) return `Chair: ${chairVerb(r)}d by ${from}.${tail(r, "Chair's term")}`;
-    if (isBody(r)) return `Appointed by ${from}: ${r.count}.${tail(r)}`;
-    if (isPartial(r)) return `Includes ${r.count} appointed by ${from}.${tail(r)}`;
+    if (isBody(r)) return `${cap(pickedVerb(r))} by ${from}: ${r.count}.${tail(r)}`;
+    if (isPartial(r)) return `Includes ${r.count} ${pickedVerb(r)} by ${from}.${tail(r)}`;
     if (isVacancy(r)) return `Vacancies: appointed by ${from}, ${low(r.conditions)}.`;
     return withDetail(`${VERB[r.relationship_type]} ${from}`, r);
   };
@@ -118,7 +128,7 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
     const the = /^(the |Texas voters)/.test(to) ? to : `the ${to}`;
     if (isChair(r)) return `${shortOf(r.to_id)}: ${chairVerb(r)}s the chair.${tail(r, "Chair's term")}`;
     if (isBody(r)) return `${shortOf(r.to_id)}: appoints ${r.count}.${tail(r)}`;
-    if (isPartial(r)) return `Appoints ${r.count} to ${the}.${tail(r)}`;
+    if (isPartial(r)) return `${pickedVerb(r) === 'selected' ? 'Selects' : 'Appoints'} ${r.count} to ${the}.${tail(r)}`;
     if (isVacancy(r)) return `Fills vacancies on ${the} by appointment, ${low(r.conditions).replace(/^only to fill a vacancy, /, '')}.`;
     if (r.relationship_type === 'reviews_sunset') return `${shortOf(r.to_id)}: ${low(r.conditions)}.`;
     if (r.relationship_type === 'elects') return withDetail(`Elects ${the}`, r);
@@ -139,6 +149,9 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
       roles.push({ text: withDetail('Fills vacancies in state and district offices by appointment', r), ref: ref(r, r.relationship_id) });
     }
 
+    const oversight = relationships.filter((r) => r.to_id === id && r.relationship_type === 'oversees')
+      .map((r) => ({ text: `Overseen by ${lower(r.from_id)}. ${cap(r.conditions)}.`, ref: ref(r, r.relationship_id) }));
+
     const sunsetRows = relationships.filter((r) => r.to_id === id && r.relationship_type === 'reviews_sunset');
     const sunset = sunsetRows.map((r) => ({ text: `${cap(r.conditions)}.`, ref: ref(r, r.relationship_id) }));
     const sunsetYear = sunsetRows.map((r) => r.conditions.match(/abolished [A-Z][a-z]+ \d{1,2}, (\d{4})/)?.[1]).find(Boolean) ?? '';
@@ -149,6 +162,7 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
     const main = incoming.find((r) => r.relationship_type === 'elects')
       ?? incoming.find((r) => r.relationship_type === 'appoints' && !isVacancy(r) && !isChair(r) && !isPartial(r));
     const partial = incoming.filter(isPartial);
+    const overseers = relationships.filter((r) => r.to_id === id && r.relationship_type === 'oversees');
     const chairs = incoming.filter((r) => r.relationship_type === 'co_chairs');
     let badge = '';
     if (main?.relationship_type === 'elects') {
@@ -156,13 +170,15 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
         ? `Elected by voters${/^\d/.test(main.term_length) ? ` · ${main.term_length}` : ''}`
         : `Elected by ${lower(main.from_id)}`;
     } else if (main && isBody(main)) {
-      const who = lower(main.from_id).replace(/^the /, '');
+      const who = whoShort(main.from_id);
       badge = e.governing_structure === 'appointed_single' ? `Head appointed by ${who}`
         : e.entity_type === 'agency' ? `Board appointed by ${who}` : `Members appointed by ${who}`;
     } else if (main) {
       badge = `Appointed by ${lower(main.from_id).replace(/^the /, '')}`;
     } else if (chairs.length) {
       badge = `Co-chairs: ${chairs.map((r) => (nameOf.get(r.from_id) ?? r.from_id).toLowerCase()).join(' and ')}`;
+    } else if (overseers.length) {
+      badge = `Overseen by ${overseers.map((r) => whoShort(r.from_id)).join(' and ')}`;
     } else if (partial.length) {
       const who = [...new Set(partial.map((r) => r.from_id))];
       badge = who.length <= 2
@@ -177,12 +193,14 @@ export function buildMap(entities: Row[], relationships: Row[], powers: Row[], s
       branch: e.branch,
       summary: e.one_sentence ? { text: e.one_sentence, ref: ref(e, id) } : null,
       chosen,
+      oversight,
       roles,
       powers: pw,
       sunset,
       sunsetYear,
       badge,
       group: Number(e.display_order) >= 40 ? 'agency' : 'core',
+      order: Number(e.display_order),
     };
   });
 

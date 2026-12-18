@@ -10,7 +10,7 @@ interface Props {
 const { nodes, edges } = Astro.props;
 
 const W = 1180;
-const H = 1010;
+const H = 1200;
 type Box = { x: number; y: number; w: number; h: number };
 const NW = 240, NH = 62;
 const at = (x: number, y: number, w = NW, h = NH): Box => ({ x, y, w, h });
@@ -33,11 +33,14 @@ const LAYOUT: Record<string, Box> = {
   'supreme-court': at(930, 150, 210),
   'court-of-criminal-appeals': at(930, 232, 210),
   'sunset-advisory-commission': at(625, 552, 300),
+  'texas-legislative-council': at(625, 634, 300),
+  'office-of-court-administration': at(930, 314, 210),
 };
 // State agencies: a grid below the three branches, in display order, four to a row.
-const AGENCY_TOP = 690, AGENCY_ROW = 108, AGENCY_X = [40, 315, 590, 865], AGENCY_W = 255;
+const AGENCY_TOP = 772, AGENCY_ROW = 108, AGENCY_X = [40, 315, 590, 865], AGENCY_W = 255;
 nodes
   .filter((n) => n.group === 'agency' && !LAYOUT[n.id])
+  .sort((a, b) => a.order - b.order)
   .forEach((n, i) => { LAYOUT[n.id] = at(AGENCY_X[i % 4], AGENCY_TOP + Math.floor(i / 4) * AGENCY_ROW, AGENCY_W); });
 const hasAgencies = nodes.some((n) => n.group === 'agency');
 const COLUMNS = [
@@ -194,7 +197,7 @@ const payload = JSON.stringify({ nodes: shown, edges, layout: LAYOUT });
 <script>
   type Ref = { id: string; sourceTitle: string; locator: string; deepLink: string; archiveUrl: string; evidence: string; status: string };
   type Line = { text: string; ref: Ref };
-  type N = { id: string; name: string; branch: string; summary: Line | null; chosen: Line[]; roles: Line[]; powers: Line[]; sunset: Line[] };
+  type N = { id: string; name: string; branch: string; summary: Line | null; chosen: Line[]; oversight: Line[]; roles: Line[]; powers: Line[]; sunset: Line[] };
   type E = { id: string; from: string; to: string; label: string };
   type Box = { x: number; y: number; w: number; h: number };
 
@@ -278,7 +281,7 @@ const payload = JSON.stringify({ nodes: shown, edges, layout: LAYOUT });
       };
       const list = (title: string, lines: Line[]) => lines.length
         ? `<h4>${title}</h4><ul>${lines.map((l) => `<li>${esc(l.text)}${mark(l.ref)}</li>`).join('')}</ul>` : '';
-      const draft = [n.summary?.ref, ...n.chosen.map((l) => l.ref), ...n.roles.map((l) => l.ref), ...n.powers.map((l) => l.ref), ...n.sunset.map((l) => l.ref)]
+      const draft = [n.summary?.ref, ...n.chosen.map((l) => l.ref), ...n.oversight.map((l) => l.ref), ...n.roles.map((l) => l.ref), ...n.powers.map((l) => l.ref), ...n.sunset.map((l) => l.ref)]
         .some((r) => r && r.status === 'needs_verification');
       const html = `
         <button class="pm-close" type="button" aria-label="Close">×</button>
@@ -286,6 +289,7 @@ const payload = JSON.stringify({ nodes: shown, edges, layout: LAYOUT });
         <h3>${esc(n.name)}</h3>
         ${n.summary ? `<p style="margin:0">${esc(n.summary.text)}${mark(n.summary.ref)}</p>` : ''}
         ${list('How chosen', n.chosen)}
+        ${list('Overseen by', n.oversight)}
         ${list('Roles', n.roles)}
         ${list('Powers', n.powers)}
         ${list('Sunset review', n.sunset)}

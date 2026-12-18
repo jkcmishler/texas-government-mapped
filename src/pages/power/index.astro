@@ -16,7 +16,7 @@ const groups = [
 ];
 const voters = ordered.find((n) => n.id === 'texas-voters');
 const allLines = (n: (typeof nodes)[number]): [string, Line[]][] => [
-  ['How chosen', n.chosen], ['Roles', n.roles], ['Powers', n.powers], ['Sunset review', n.sunset],
+  ['How chosen', n.chosen], ['Overseen by', n.oversight], ['Roles', n.roles], ['Powers', n.powers], ['Sunset review', n.sunset],
 ];
 const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
 ---
@@ -84,7 +84,7 @@ const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
       <section class="sources" aria-labelledby="src-h">
         <h2 id="src-h">Sources for this page</h2>
         <ol>
-          {[...new Map(nodes.flatMap((n) => [n.summary, ...n.chosen, ...n.roles, ...n.powers, ...n.sunset]).filter(Boolean).map((l) => [l!.ref.id, l!.ref])).values()].map((r) => (
+          {[...new Map(nodes.flatMap((n) => [n.summary, ...n.chosen, ...n.oversight, ...n.roles, ...n.powers, ...n.sunset]).filter(Boolean).map((l) => [l!.ref.id, l!.ref])).values()].map((r) => (
             <li id={`fact-${r.id}`}>
               <span class="src-title">{r.sourceTitle}, {r.locator}.</span>
               {r.status === 'needs_verification' && <span class="badge">Unverified draft</span>}
