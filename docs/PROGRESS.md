@@ -5,9 +5,11 @@ The plan is in `docs/BUILD_MANUAL.md`; the rules are in `CLAUDE.md`.
 
 ## Where we are
 
-**Current phase:** Phase 0 (setup). The local part is done. The online part (GitHub,
-Cloudflare, branch protection) is waiting on Katherine's decisions; see "Waiting on
-Katherine" below.
+**Current phase:** Phase 0 (setup). Everything is done except connecting Cloudflare, which
+needs Katherine to create a free Cloudflare account. See "Waiting on Katherine" below.
+
+- GitHub repository (public): https://github.com/jkcmishler/texas-government-mapped
+- Work branch: `phase-0-setup`
 
 ## Phase checklist
 
@@ -29,9 +31,9 @@ Katherine" below.
 | Folder structure from §4 | Done, Dec. 18, 2026 | Folders created; empty ones hold a `.gitkeep` file so git keeps them |
 | `npm run dev` shows a placeholder home page | Done, Dec. 18, 2026 | Opened http://localhost:4321/ and saw the placeholder page |
 | `docs/PROGRESS.md` exists | Done, Dec. 18, 2026 | This file |
-| GitHub repository created | **Not started**: needs Katherine's decisions | |
+| GitHub repository created | Done, Dec. 18, 2026 | Public repo `jkcmishler/texas-government-mapped`; `main` and `phase-0-setup` pushed |
 | Cloudflare Workers connected; a branch push creates a Preview link | **Not started**: needs a Cloudflare account. Settings file `wrangler.jsonc` is ready | `npx wrangler deploy --dry-run` found and packaged the built site (19 files), Dec. 18, 2026 |
-| `main` is protected | **Not started**: needs the repository first | |
+| `main` is protected | Done, Dec. 18, 2026 | GitHub ruleset "Protect main (publishing gate)" (id 29944844). GitHub's rules check for `main` lists: no deletion, no force-overwrite, changes only through a pull request; the work branch has no rules |
 
 ## Versions installed (checked against npm on Dec. 18, 2026)
 
@@ -101,13 +103,30 @@ Katherine" below.
 **Next:** Katherine's decisions below, then create the GitHub repository, connect Cloudflare,
 and protect `main`.
 
+### Dec. 18, 2026: GitHub repository and branch protection
+Katherine approved: a public repository, the GitHub "noreply" commit email, and putting the
+placeholder page live once Cloudflare is connected.
+- Before publishing, removed the name of Katherine's employer from `CLAUDE.md` (reworded
+  to "separate day job" with the same instructions) and folded local history into a single
+  commit so the old wording was never pushed. Added a rule to `CLAUDE.md`: no personal
+  details in committed files. Checked: no commit in the history mentions the employer;
+  the only author address is the noreply one.
+- Created https://github.com/jkcmishler/texas-government-mapped (public) and pushed `main`
+  and `phase-0-setup`.
+- Turned on a ruleset for `main`: no deletion, no force-overwrite, and changes only through
+  a pull request. Required approvals are set to 0 because GitHub never lets people approve
+  their own pull requests, and pull requests made by Claude Code count as Katherine's.
+  The gate is that Katherine herself clicks **Merge**; Claude Code still never merges
+  without her OK. No one bypasses the rules, including the repository owner.
+- Not yet added: a required "checks must pass" rule. Add it once there are automated
+  checks on GitHub (Cloudflare build check now; `deploy.yml` in Phase 6).
+- `docs/BUILD_MANUAL.md` §7.5 ("Leads to verify") is now publicly readable in the
+  repository. It is clearly labeled as unverified leads, not facts.
+
 ## Waiting on Katherine
 
-1. Public or private GitHub repository (recommended: public).
-2. Which email the public commit history shows (recommended: GitHub's private "noreply"
-   address, already set for this repository only).
-3. OK to push a first commit to `main`, which will put the placeholder page live on a
-   Cloudflare `*.workers.dev` address.
-4. Create a free Cloudflare account (she does this herself).
-
-(Decided Dec. 18, 2026: host on Cloudflare Workers, not Pages.)
+1. Create a free Cloudflare account at cloudflare.com, then tell Claude Code. Next steps:
+   connect the GitHub repository in Workers Builds (settings listed in the Workers session
+   entry above), confirm the placeholder deploys from `main`, then push a test branch and
+   confirm it gets a Preview link.
+2. OK to delete the spare package copy in `node_modules.nosync/` (about 290 MB).

@@ -245,7 +245,9 @@ which causes trouble for code projects. So:
     `.astro`, `dist`, `test-results`, `playwright-report` and `.wrangler` when they exist.
   - `dist` and `.astro` are symlinks to `dist.nosync/` and `.astro.nosync/` (iCloud skips
     any name ending in `.nosync`). Astro keeps these symlinks.
-  - Git's own folder is `.git.nosync/`; the `.git` file just points to it.
+  - Git's own folder is `.git.nosync/`; the `.git` file just points to it. Plain `git`
+    works normally, but `gh` (GitHub's tool) may say "not a git repository": pass the
+    repository explicitly, e.g. `gh pr create --repo jkcmishler/texas-government-mapped`.
   - Playwright browsers live in `~/Library/Caches/ms-playwright`, outside iCloud.
 - Astro 7 starts `astro dev` and `astro preview` **in the background** when it detects an
   AI assistant is running it. Stop them with `npx astro dev stop` / `npx astro preview stop`.
