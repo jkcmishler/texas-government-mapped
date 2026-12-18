@@ -10,7 +10,9 @@ looks at the preview after signing in, then merges `phase-0-setup` into `main` t
 request. After that, Phase 1.
 
 - GitHub repository (public): https://github.com/jkcmishler/texas-government-mapped
-- Work branch: `phase-0-setup`
+- Work branch: `phase-0-setup` (pull request #1, waiting for Katherine to merge)
+- Draft branch: `power-map-draft` (started from `phase-0-setup`): a draft interactive power map
+  at `/power/` with check-1 facts only. Never merge it until its facts pass checks 2 and 3.
 - Live address (behind a Cloudflare Access sign-in until launch):
   https://texas-government-mapped.jkcorleymishler.workers.dev/
 
@@ -59,6 +61,46 @@ request. After that, Phase 1.
   visitor input). Recheck when Astro updates.
 
 ## Session log
+
+### Dec. 18, 2026: draft power map ("Who runs Texas"), branch `power-map-draft`
+
+Katherine asked for a visual map of Texas government with descriptions that appear when you
+point at each part. This is ahead of the phase order (it is Phase 2 data plus Phase 4 visuals),
+so it lives on its own branch and is labeled a draft everywhere.
+
+- **Sources (all primary, fetched this session):** Texas Constitution Articles 3, 4, 5, 7 and 16;
+  Government Code ch. 322; Agriculture Code ch. 11; Natural Resources Code ch. 31 and 81;
+  Education Code ch. 7. Text comes from `tcss.legis.texas.gov/resources/<CODE>/htm/...`,
+  the files behind statutes.capitol.texas.gov (the site itself is a script-built page). Local
+  copies are in `sources-archive/`, with SHA-256 fingerprints and Wayback archive links in
+  `data/sources.csv`. All 10 archive links return 200 (Natural Resources ch. 31 gave a 503 at
+  first and worked on recheck).
+- **Facts entered (check 1 only, `status = needs_verification`):** `data/entities.csv` (17),
+  `data/relationships.csv` (26), `data/powers.csv` (8). Every row has a deep link to the
+  exact section and a word-for-word evidence excerpt. An excerpt may join pieces from the same
+  section with " … "; each piece must appear word-for-word in the saved source, and the total
+  stays at 30 words or fewer. The entry script that writes these files and checks every
+  excerpt against the saved source is `scripts/entry/batch1_constitution_and_statutes.py`
+  (run: `python3 scripts/entry/totext.py sources-archive <tmpdir>` then
+  `python3 scripts/entry/batch1_constitution_and_statutes.py . <tmpdir>`). It is a stopgap
+  until the Phase 1 tools exist.
+- **Publishing guard:** `src/lib/data.ts` drops every `needs_verification` row unless
+  `SHOW_DRAFT_FACTS=1` (used by `npm run dev` and `npm run build:draft`) or the build is a
+  Cloudflare Preview of a branch other than `main` (`WORKERS_CI_BRANCH`). Checked: a normal
+  `npm run build` produces a `/power/` page with no facts and the message "No facts on this map
+  have passed all three checks yet."
+- **The map:** `src/components/PowerMap.astro` (layout and interaction), `src/lib/powermap.ts`
+  (turns data rows into sentences; no facts are typed in code), `src/pages/power/index.astro`
+  (page, draft banner, text version, "Sources for this page"). Point at, tab to or tap a box to
+  see a card; click or Enter keeps it open; Escape closes it. Lines show who appoints, confirms,
+  presides or co-chairs. Branch colors: executive green, legislative amber, judicial purple
+  (palette checked with the dataviz validator; no red or blue).
+- **Tests:** `tests/power-map.spec.ts` (accessibility scan, hover and keyboard cards, draft
+  banner). Draft build: 10 of 10 pass. Normal build: 8 pass, 2 skip because the map is empty.
+- **Not covered yet (needed before any of this can publish):** a second independent source for
+  every high-stakes row (`source_id_2`); checks 2 and 3; a source for the State Board of
+  Education's member term length; powers that come from the House and Senate rules (wait for
+  the 2027 rules); agencies beyond these 17 parts of government.
 
 ### Dec. 18, 2026: Phase 0, local setup
 **Done:**
@@ -161,5 +203,8 @@ placeholder page live once Cloudflare is connected.
 
 1. Open the Preview link, sign in, and confirm it shows the placeholder page:
    https://phase-0-setup-texas-government-mapped.jkcorleymishler.workers.dev/
-2. Merge `phase-0-setup` into `main` through a pull request (Claude Code opens it; Katherine
-   clicks **Merge**).
+2. Merge `phase-0-setup` into `main` through pull request #1
+   (https://github.com/jkcmishler/texas-government-mapped/pull/1).
+3. Look at the draft power map on its preview link (sign in first):
+   https://power-map-draft-texas-government-mapped.jkcorleymishler.workers.dev/power/
+   Say what to change in layout, wording or coverage. Do **not** merge `power-map-draft`.
