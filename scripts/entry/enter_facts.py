@@ -1,7 +1,9 @@
-"""Check-1 entry for the draft power map, Dec. 18, 2026.
+"""Check-1 entry for the draft power map, Dec. 18, 2026 (batch 1: constitution and statewide
+offices; batch 2: state agencies).
 Every evidence excerpt is checked word-for-word (after whitespace normalization) against the
 locally saved source before the CSVs are written. Fragments are joined with ' … '.
-Run with: python3 -I enter_batch1.py <project_dir> <text_dir>
+Run with: python3 scripts/entry/totext.py sources-archive <text_dir>
+          python3 -I scripts/entry/enter_facts.py <project_dir> <text_dir>
 """
 import csv, sys, re, hashlib, pathlib
 
@@ -13,7 +15,22 @@ STAMP = {"CN/htm/CN.3.htm":"20261218223919","CN/htm/CN.4.htm":"20261218223943","
  "CN/htm/CN.7.htm":"20261218224032","CN/htm/CN.16.htm":"20261218224057","GV/htm/GV.322.htm":"20261218224122",
  "AG/htm/AG.11.htm":"20261218224147","NR/htm/NR.81.htm":"20261218224210","ED/htm/ED.7.htm":"20261218224236",
  "NR/htm/NR.31.htm":"20261218224334"}
-def arch(path): return WB.format(ts=STAMP[path]) + "/" + path
+BATCH2_STAMPS = {  # from the Wayback Machine's Save Page Now replies, Dec. 18, 2026
+ "GV/htm/GV.523.htm":"20261218230451",
+ "TN/htm/TN.201.htm":"20261218230516",
+ "WA/htm/WA.5.htm":"20261218230540",
+ "GV/htm/GV.411.htm":"20261218230604",
+ "GV/htm/GV.492.htm":"20261218230628",
+ "GV/htm/GV.493.htm":"20261218230653",
+ "UT/htm/UT.12.htm":"20261218230717",
+ "UT/htm/UT.32.htm":"20261218230742",
+ "LA/htm/LA.301.htm":"20261218230807",
+ "GV/htm/GV.571.htm":"20261218230830",
+ "GV/htm/GV.325.htm":"20261218230855",
+ "ED/htm/ED.61.htm":"20261218230919",
+}
+STAMP.update(BATCH2_STAMPS)
+def arch(path): return WB.format(ts=STAMP[path]) + "/" + path if path in STAMP else "FAILED"
 
 SOURCES = {
   # source_id: (title, path under Docs/resources, publisher)
@@ -27,6 +44,19 @@ SOURCES = {
   "tx-nat-res-code-ch-81": ("Texas Natural Resources Code, Chapter 81: Railroad Commission of Texas", "NR/htm/NR.81.htm"),
   "tx-nat-res-code-ch-31": ("Texas Natural Resources Code, Chapter 31: General Land Office", "NR/htm/NR.31.htm"),
   "tx-educ-code-ch-7": ("Texas Education Code, Chapter 7: State Organization", "ED/htm/ED.7.htm"),
+  # batch 2: state agencies
+  "tx-gov-code-ch-523": ("Texas Government Code, Chapter 523: Health and Human Services Commission", "GV/htm/GV.523.htm"),
+  "tx-transp-code-ch-201": ("Texas Transportation Code, Chapter 201: General Provisions and Administration", "TN/htm/TN.201.htm"),
+  "tx-water-code-ch-5": ("Texas Water Code, Chapter 5: Texas Natural Resource Conservation Commission", "WA/htm/WA.5.htm"),
+  "tx-gov-code-ch-411": ("Texas Government Code, Chapter 411: Department of Public Safety of the State of Texas", "GV/htm/GV.411.htm"),
+  "tx-gov-code-ch-492": ("Texas Government Code, Chapter 492: Texas Board of Criminal Justice", "GV/htm/GV.492.htm"),
+  "tx-gov-code-ch-493": ("Texas Government Code, Chapter 493: Texas Department of Criminal Justice", "GV/htm/GV.493.htm"),
+  "tx-util-code-ch-12": ("Texas Utilities Code, Chapter 12: Organization of Commission", "UT/htm/UT.12.htm"),
+  "tx-util-code-ch-32": ("Texas Utilities Code, Chapter 32: Jurisdiction and Powers of Commission", "UT/htm/UT.32.htm"),
+  "tx-labor-code-ch-301": ("Texas Labor Code, Chapter 301: Texas Workforce Commission", "LA/htm/LA.301.htm"),
+  "tx-gov-code-ch-571": ("Texas Government Code, Chapter 571: Texas Ethics Commission", "GV/htm/GV.571.htm"),
+  "tx-gov-code-ch-325": ("Texas Government Code, Chapter 325: Sunset Law (Texas Sunset Act)", "GV/htm/GV.325.htm"),
+  "tx-educ-code-ch-61": ("Texas Education Code, Chapter 61: Texas Higher Education Coordinating Board", "ED/htm/ED.61.htm"),
 }
 
 def norm(s): return re.sub(r"\s+", " ", s).strip()
@@ -50,8 +80,13 @@ VER = ["source_id","source_locator","deep_link","evidence","archive_url","source
        "check3_by","check3_date","check3_result","status","last_verified",
        "source_last_auto_checked","high_stakes","notes"]
 
+def versions(sid, anchor):
+    return len(re.findall(r"Sec\. " + re.escape(anchor) + r"\. ", TEXTS[sid]))
+
 def ver(sid, locator, anchor, evidence, high, notes=""):
     n = notes
+    if "." in anchor and versions(sid, anchor) > 1:
+        n = (n + " " if n else "") + f"The source has {versions(sid, anchor)} versions of Sec. {anchor}; confirm which one the evidence comes from and that it is in effect."
     if high: n = (n + " " if n else "") + "High-stakes: needs a second independent source (source_id_2) before check 2."
     return dict(source_id=sid, source_locator=locator, deep_link=deep(sid, anchor), evidence=evidence,
         archive_url=arch(SOURCES[sid][1]), source_id_2="", check1_by="claude-code", check1_date=TODAY,
@@ -254,6 +289,218 @@ power("sboe-duties-limited","state-board-of-education","May perform only the dut
       "statute","Tex. Educ. Code sec. 7.102(a)","tx-educ-code-ch-7","7.102",
       "The board may perform only those duties relating to school districts or regional education service centers assigned to the board by the constitution of this state",
       changed_by="Legislature (statute)")
+
+# =====================================================================
+# BATCH 2: STATE AGENCIES (entered Dec. 18, 2026)
+# Each agency: what it is or does, who appoints its leaders, the chair if the governor picks
+# one, and its Sunset date (the date it is abolished unless the Legislature continues it).
+# =====================================================================
+UNLESS = "Unless continued in existence as provided by that chapter"
+def sunset(eid, sid, loc, anchor, ev, cond):
+    rel(f"sunset-reviews-{eid}", "sunset-advisory-commission", eid, "reviews_sunset", sid, loc, anchor, ev, cond=cond)
+
+ent("health-and-human-services-commission","Texas Health and Human Services Commission","agency","executive","appointed_single",
+    "HHSC is the state agency with primary responsibility for making sure state health and human services are delivered.",
+    "tx-gov-code-ch-523","Government Code Sec. 523.0001(b)","523.0001",
+    "The commission is the state agency with primary responsibility for ensuring the delivery of state health and human services",
+    short="Health and Human Services Commission", acr="HHSC", order=40)
+rel("governor-appoints-hhsc-executive-commissioner","governor","health-and-human-services-commission","appoints","tx-gov-code-ch-523",
+    "Government Code Secs. 523.0051 and 523.0053","523.0051",
+    "governed by an executive commissioner … The governor appoints the executive commissioner with the advice and consent of the senate … serves a two-year term expiring February 1 of each odd-numbered year",
+    count="the executive commissioner, who governs the commission", cond="With the advice and consent of the Senate",
+    term="2 years, ending February 1 of each odd-numbered year")
+sunset("health-and-human-services-commission","tx-gov-code-ch-523","Government Code Sec. 523.0003","523.0003",
+    UNLESS + ", the commission is abolished September 1, 2027",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2027")
+
+ent("texas-education-agency","Texas Education Agency","agency","executive","appointed_single",
+    "The Texas Education Agency is made up of the commissioner of education and the agency staff.",
+    "tx-educ-code-ch-7","Education Code Sec. 7.002(a)","7.002",
+    "The commissioner of education and the agency staff comprise the Texas Education Agency.",
+    short="Texas Education Agency", acr="TEA", order=41)
+rel("governor-appoints-commissioner-of-education","governor","texas-education-agency","appoints","tx-educ-code-ch-7",
+    "Education Code Secs. 7.051 and 7.052","7.051",
+    "The governor, with the advice and consent of the senate, shall appoint the commissioner of education. … four years commensurate with the term of the governor",
+    count="the commissioner of education", cond="With the advice and consent of the Senate",
+    term="4 years, matching the governor's term")
+sunset("texas-education-agency","tx-educ-code-ch-7","Education Code Sec. 7.004(a)","7.004",
+    UNLESS + ", the agency is abolished September 1, 2029.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2029")
+
+ent("texas-department-of-transportation","Texas Department of Transportation","agency","executive","appointed_board",
+    "The Texas Transportation Commission governs the Texas Department of Transportation.",
+    "tx-transp-code-ch-201","Transportation Code Sec. 201.201","201.201",
+    "The commission governs the Texas Department of Transportation.",
+    short="Department of Transportation", acr="TxDOT", order=42,
+    notes="'Commission' means the Texas Transportation Commission (Transportation Code Sec. 201.001).")
+rel("governor-appoints-transportation-commission","governor","texas-department-of-transportation","appoints","tx-transp-code-ch-201",
+    "Transportation Code Secs. 201.051(a) and 201.052","201.051",
+    "The Texas Transportation Commission consists of five members appointed by the governor with the advice and consent of the senate. … Members of the commission serve staggered six-year terms",
+    count="the 5 members of the Texas Transportation Commission", cond="With the advice and consent of the Senate",
+    term="6 years, staggered")
+rel("governor-designates-transportation-commission-chair","governor","texas-department-of-transportation","appoints","tx-transp-code-ch-201",
+    "Transportation Code Sec. 201.053(a)","201.053",
+    "The governor shall designate one commissioner as the chair of the commission, who shall serve as presiding officer of the commission.",
+    cond="From among the commissioners")
+sunset("texas-department-of-transportation","tx-transp-code-ch-201","Transportation Code Sec. 201.204","201.204",
+    UNLESS + ", the department is abolished September 1, 2029.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2029")
+
+ent("texas-commission-on-environmental-quality","Texas Commission on Environmental Quality","commission","executive","appointed_board",
+    "TCEQ has primary responsibility for carrying out the state constitution and laws on conserving natural resources and protecting the environment.",
+    "tx-water-code-ch-5","Water Code Sec. 5.012","5.012",
+    "The commission is the agency of the state given primary responsibility for implementing the constitution and laws of this state relating to the conservation of natural resources",
+    short="Commission on Environmental Quality", acr="TCEQ", order=43,
+    notes="Evidence stops at 30 words; the full sentence continues 'and the protection of the environment.'")
+rel("governor-appoints-tceq-commissioners","governor","texas-commission-on-environmental-quality","appoints","tx-water-code-ch-5",
+    "Water Code Secs. 5.052(a) and 5.056(a)","5.052",
+    "composed of three members who are appointed by the governor with the advice and consent of the senate to represent the general public … staggered terms of six years",
+    count="the 3 commissioners", cond="With the advice and consent of the Senate. They represent the general public",
+    term="6 years, staggered")
+rel("governor-designates-tceq-chair","governor","texas-commission-on-environmental-quality","appoints","tx-water-code-ch-5",
+    "Water Code Sec. 5.058(a)","5.058",
+    "The governor shall designate a member of the commission as the presiding officer of the commission to serve in that capacity at the pleasure of the governor.",
+    cond="From among the commissioners. Serves as presiding officer at the governor's pleasure")
+sunset("texas-commission-on-environmental-quality","tx-water-code-ch-5","Water Code Sec. 5.014","5.014",
+    UNLESS + ", the commission is abolished September 1, 2035.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2035")
+
+ent("department-of-public-safety","Texas Department of Public Safety","agency","executive","appointed_board",
+    "DPS is the state agency that enforces the laws protecting public safety and works to prevent and detect crime.",
+    "tx-gov-code-ch-411","Government Code Sec. 411.002(a)","411.002",
+    "is an agency of the state to enforce the laws protecting the public safety and provide for the prevention and detection of crime",
+    short="Department of Public Safety", acr="DPS", order=44)
+rel("governor-appoints-public-safety-commission","governor","department-of-public-safety","appoints","tx-gov-code-ch-411",
+    "Government Code Sec. 411.003(a)-(c)","411.003",
+    "The Public Safety Commission controls the department. … composed of five citizens of this state appointed by the governor with the advice and consent of the senate … staggered six-year terms",
+    count="the 5 members of the Public Safety Commission, which controls the department", cond="With the advice and consent of the Senate",
+    term="6 years, staggered")
+rel("governor-designates-public-safety-commission-chair","governor","department-of-public-safety","appoints","tx-gov-code-ch-411",
+    "Government Code Sec. 411.003(d)","411.003",
+    "The governor shall designate one member of the commission as chairman of the commission to serve in that capacity at the pleasure of the governor.",
+    cond="From among the commissioners. Serves at the governor's pleasure")
+sunset("department-of-public-safety","tx-gov-code-ch-411","Government Code Sec. 411.002(c)","411.002",
+    UNLESS + ", the department is abolished and Subsections (a) and (b) expire September 1, 2031.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2031")
+
+ent("texas-department-of-criminal-justice","Texas Department of Criminal Justice","agency","executive","appointed_board",
+    "TDCJ's mission is to provide public safety, promote positive change in offender behavior, reintegrate offenders into society and assist crime victims.",
+    "tx-gov-code-ch-493","Government Code Sec. 493.001","493.001",
+    "The mission of the department is to provide public safety, promote positive change in offender behavior, reintegrate offenders into society, and assist victims of crime.",
+    short="Department of Criminal Justice", acr="TDCJ", order=45)
+rel("governor-appoints-board-of-criminal-justice","governor","texas-department-of-criminal-justice","appoints","tx-gov-code-ch-492",
+    "Government Code Secs. 492.001 and 492.002","492.002",
+    "The board governs the department. … The board is composed of nine members appointed by the governor with the advice and consent of the senate. … Members serve staggered six-year terms",
+    count="the 9 members of the Texas Board of Criminal Justice, which governs the department", cond="With the advice and consent of the Senate",
+    term="6 years, staggered", notes="'Board' means the Texas Board of Criminal Justice (Government Code Sec. 491.001).")
+sunset("texas-department-of-criminal-justice","tx-gov-code-ch-492","Government Code Sec. 492.012","492.012",
+    "The Texas Board of Criminal Justice and the Texas Department of Criminal Justice are subject to Chapter 325 … the board and the department are abolished September 1, 2037.",
+    "Unless continued under the Texas Sunset Act, the department and its board are abolished September 1, 2037")
+
+ent("public-utility-commission","Public Utility Commission of Texas","commission","executive","appointed_board",
+    "With some exceptions, the PUC has exclusive original jurisdiction over electric utilities' rates, operations and services outside cities, and inside cities that give it that jurisdiction.",
+    "tx-util-code-ch-32","Utilities Code Sec. 32.001(a)","32.001",
+    "Except as provided by Section 32.002, the commission has exclusive original jurisdiction over the rates, operations, and services of an electric utility in: … areas outside a municipality … surrenders its jurisdiction",
+    short="Public Utility Commission", acr="PUC", order=46,
+    notes="Cities that keep jurisdiction regulate utilities inside their limits; the PUC hears appeals of those orders (Sec. 32.001(b)). ERCOT is not entered yet.")
+rel("governor-appoints-puc-commissioners","governor","public-utility-commission","appoints","tx-util-code-ch-12",
+    "Utilities Code Sec. 12.051(a) and (c)","12.051",
+    "The commission is composed of five commissioners appointed by the governor with the advice and consent of the senate. … Commissioners serve staggered, six-year terms.",
+    count="the 5 commissioners", cond="With the advice and consent of the Senate", term="6 years, staggered")
+rel("governor-designates-puc-chair","governor","public-utility-commission","appoints","tx-util-code-ch-12",
+    "Utilities Code Sec. 12.052(a)","12.052",
+    "The governor shall designate a commissioner as the presiding officer.", cond="From among the commissioners")
+sunset("public-utility-commission","tx-util-code-ch-12","Utilities Code Sec. 12.005","12.005",
+    "Unless continued in existence as provided by that chapter or by Chapter 39, the commission is abolished September 1, 2029.",
+    "Unless continued under the Texas Sunset Act or Utilities Code Chapter 39, abolished September 1, 2029")
+
+ent("texas-workforce-commission","Texas Workforce Commission","commission","executive","appointed_board",
+    "TWC runs the state's integrated workforce development system and administers its unemployment compensation insurance program.",
+    "tx-labor-code-ch-301","Labor Code Sec. 301.001(a)","301.001",
+    "established to operate an integrated workforce development system in this state … to administer the unemployment compensation insurance program in this state",
+    short="Workforce Commission", acr="TWC", order=47)
+rel("governor-appoints-twc-commissioners","governor","texas-workforce-commission","appoints","tx-labor-code-ch-301",
+    "Labor Code Secs. 301.002 and 301.005(a)","301.002",
+    "composed of three members … a representative of labor … a representative of employers … a representative of the public … The governor shall appoint the members … staggered six-year terms",
+    count="the 3 commissioners (one representing labor, one representing employers and one representing the public)",
+    term="6 years, staggered",
+    notes="Sec. 301.002 as fetched does not mention Senate confirmation; none is stated here. Check whether another provision requires it.")
+rel("governor-designates-twc-chair","governor","texas-workforce-commission","appoints","tx-labor-code-ch-301",
+    "Labor Code Sec. 301.006(a)","301.006",
+    "The governor shall designate the chair of the commission from among the members of the commission. … at the pleasure of the governor for a two-year term",
+    cond="From among the commissioners. Serves at the governor's pleasure", term="2 years")
+sunset("texas-workforce-commission","tx-labor-code-ch-301","Labor Code Sec. 301.008","301.008",
+    UNLESS + ", the commission is abolished September 1, 2027.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2027")
+
+ent("higher-education-coordinating-board","Texas Higher Education Coordinating Board","board","executive","appointed_board",
+    "The Coordinating Board performs only the functions listed in its chapter of the Education Code and those the Legislature assigns to it.",
+    "tx-educ-code-ch-61","Education Code Sec. 61.021(a)","61.021",
+    "It shall perform only the functions which are enumerated in this chapter and which the legislature may assign to it.",
+    short="Higher Education Coordinating Board", acr="THECB", order=48)
+rel("governor-appoints-thecb-members","governor","higher-education-coordinating-board","appoints","tx-educ-code-ch-61",
+    "Education Code Sec. 61.022(a)","61.022",
+    "nine members appointed by the governor so as to provide representation from all areas of the state with the advice and consent of the senate … staggered six-year terms",
+    count="the 9 members", cond="With the advice and consent of the Senate. Members represent all areas of the state",
+    term="6 years, staggered")
+rel("governor-designates-thecb-chair","governor","higher-education-coordinating-board","appoints","tx-educ-code-ch-61",
+    "Education Code Sec. 61.023","61.023",
+    "The governor shall designate a chairman and vice chairman of the board.", cond="The governor also designates the vice chair")
+sunset("higher-education-coordinating-board","tx-educ-code-ch-61","Education Code Sec. 61.0211","61.0211",
+    UNLESS + ", the board is abolished and this chapter expires September 1, 2029.",
+    "Unless continued under the Texas Sunset Act, abolished September 1, 2029")
+
+ent("texas-ethics-commission","Texas Ethics Commission","commission","legislative","appointed_board",
+    "The Ethics Commission may recommend legislators' salaries, and it sets the per diem for legislators and the lieutenant governor.",
+    "tx-const-art-3","Art. 3, Sec. 24a(e)","3.24a",
+    "The commission may recommend the salary of the members of the legislature … The commission shall set the per diem of members of the legislature and the lieutenant governor",
+    short="Ethics Commission", acr="TEC", order=50,
+    notes="Created in Article 3 (Legislative Department) of the Texas Constitution; the branch field follows that placement. Its other duties are set by law (Art. 3, Sec. 24a(d); Government Code ch. 571).")
+rel("ethics-commission-membership","texas-ethics-commission","texas-ethics-commission","member_of","tx-const-art-3",
+    "Art. 3, Sec. 24a(a) and (c)","3.24a",
+    "The Texas Ethics Commission is a state agency consisting of the following eight members … commission members serve for four-year terms",
+    count="8 members", term="4 years", notes="Self-referencing row used to carry the commission's size and term.")
+for rid, who, listfrom, ev in [
+    ("governor-appoints-tec-from-house-list","governor","House members",
+     "two members of different political parties appointed by the governor from a list of at least 10 names submitted by the members of the house of representatives"),
+    ("governor-appoints-tec-from-senate-list","governor","senators",
+     "two members of different political parties appointed by the governor from a list of at least 10 names submitted by the members of the senate"),
+    ("speaker-appoints-tec-members","speaker-of-the-house","House members",
+     "two members of different political parties appointed by the speaker of the house of representatives from a list of at least 10 names submitted by the members of the house"),
+    ("lieutenant-governor-appoints-tec-members","lieutenant-governor","senators",
+     "two members of different political parties appointed by the lieutenant governor from a list of at least 10 names submitted by the members of the senate")]:
+    rel(rid, who, "texas-ethics-commission", "appoints", "tx-const-art-3", "Art. 3, Sec. 24a(a)", "3.24a", ev,
+        count="2 members", cond=f"Of different political parties, from a list of at least 10 names submitted by {listfrom}",
+        notes="Full text: each list comes from the members of that chamber from each political party required by law to hold a primary.")
+sunset("texas-ethics-commission","tx-gov-code-ch-571","Government Code Sec. 571.022","571.022",
+    "The commission is subject to review under Chapter 325 (Texas Sunset Act), but is not abolished under that chapter.",
+    "Reviewed under the Texas Sunset Act, but not abolished under it")
+
+ent("sunset-advisory-commission","Sunset Advisory Commission","legislative_agency","legislative","appointed_board",
+    "The Sunset Advisory Commission reviews each state agency subject to the Texas Sunset Act and prepares a written report on it.",
+    "tx-gov-code-ch-325","Government Code Sec. 325.008(a)(3)","325.008",
+    "conduct a review of the agency based on the criteria provided in Section 325.011 and prepare a written report",
+    short="Sunset Advisory Commission", order=25,
+    notes="The review happens before January 1 of the year the agency is abolished or reviewed (Sec. 325.008(a)).")
+rel("lieutenant-governor-appoints-sunset-members","lieutenant-governor","sunset-advisory-commission","appoints","tx-gov-code-ch-325",
+    "Government Code Sec. 325.003(a)","325.003",
+    "consists of five members of the senate and one public member appointed by the lieutenant governor",
+    count="5 senators and 1 public member")
+rel("speaker-appoints-sunset-members","speaker-of-the-house","sunset-advisory-commission","appoints","tx-gov-code-ch-325",
+    "Government Code Sec. 325.003(a)","325.003",
+    "five members of the house of representatives and one public member appointed by the speaker of the house",
+    count="5 House members and 1 public member")
+power("legislature-continues-sunset-agency","texas-legislature",
+      "In the regular session just before a Sunset Act agency would be abolished, the Legislature may pass a law continuing it for up to 12 years.",
+      "statute","Tex. Gov't Code sec. 325.015(a)","tx-gov-code-ch-325","325.015",
+      "During the regular session immediately before the abolition of a state agency … the legislature by law may continue the agency … for a period not to exceed 12 years",
+      changed_by="Legislature (statute)")
+power("txdot-highway-system","texas-department-of-transportation",
+      "Its commission plans and makes policies for the location, construction and maintenance of a comprehensive system of state highways and public roads.",
+      "statute","Tex. Transp. Code sec. 201.103(a)","tx-transp-code-ch-201","201.103",
+      "The commission shall plan and make policies for the location, construction, and maintenance of a comprehensive system of state highways and public roads.",
+      changed_by="Legislature (statute)")
+
 
 if problems:
     print("PROBLEMS:"); print("\n".join(problems)); sys.exit(1)

@@ -62,6 +62,36 @@ request. After that, Phase 1.
 
 ## Session log
 
+### Dec. 18, 2026: state agencies added to the draft power map (`power-map-draft`)
+
+Katherine asked to add state agencies. Added 11, all from their governing statutes, fetched
+this session and saved in `sources-archive/` (12 new sources, 22 in all):
+Health and Human Services Commission (Gov't Code ch. 523; the old ch. 531 was recodified
+there, effective April 1, 2025), Texas Education Agency (Educ. Code ch. 7), TxDOT (Transp. Code
+ch. 201), TCEQ (Water Code ch. 5), DPS (Gov't Code ch. 411), TDCJ (Gov't Code chs. 492-493),
+PUC (Util. Code chs. 12 and 32), Texas Workforce Commission (Labor Code ch. 301), Higher
+Education Coordinating Board (Educ. Code ch. 61), Texas Ethics Commission (Tex. Const. art. 3,
+sec. 24a; Gov't Code ch. 571) and the Sunset Advisory Commission (Gov't Code ch. 325).
+
+- For each: what it is or does, who appoints its leaders (with Senate confirmation and terms
+  where the statute says so), the chair if the governor designates one, and its Sunset date.
+  Sunset dates are `reviews_sunset` rows from the Sunset Advisory Commission; the map shows a
+  "Sunset 2027" style tag. HHSC and TWC are set to be abolished Sept. 1, 2027 unless the
+  Legislature continues them. TEC is reviewed but not abolished under the Sunset Act.
+- Totals now: 28 entities, 58 relationships, 10 powers, all `needs_verification`.
+- The entry script is now `scripts/entry/enter_facts.py` (batch 1 plus batch 2). It also flags
+  any section that appears in more than one version in a source; none did.
+- Things to settle in check 2: Labor Code 301.002 does not mention Senate confirmation for
+  TWC members, so none is stated; Ethics Commission rows shorten the list rule (each list
+  comes from that chamber's members of each party required to hold a primary), noted on each
+  row; TEC's branch is set to legislative because the Constitution creates it in Article 3.
+- Map: agencies sit in a "Selected state agencies" grid under the three branches. Cards now
+  have a "Sunset review" section, scroll when long, and always open beside the box instead of
+  over it (a test checks this). Lines skip their labels when a box has more than 5 lines.
+- Not yet: ERCOT (needs careful wording about its legal status), Department of State Health
+  Services, Department of Family and Protective Services, Texas Water Development Board,
+  Parks and Wildlife, Texas Legislative Council, Office of Court Administration, State Auditor.
+
 ### Dec. 18, 2026: draft power map ("Who runs Texas"), branch `power-map-draft`
 
 Katherine asked for a visual map of Texas government with descriptions that appear when you

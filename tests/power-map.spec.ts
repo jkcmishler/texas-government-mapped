@@ -30,6 +30,16 @@ test('the map shows a card on hover and on keyboard focus', async ({ page }) => 
 
   await page.locator('.pm-node[data-id="texas-senate"]').focus();
   await expect(card.locator('h3')).toHaveText('Texas Senate');
+
+  // Agencies show their Sunset date, and the card never covers the box it describes.
+  const agency = page.locator('.pm-node[data-id="texas-department-of-transportation"]');
+  await agency.hover();
+  await expect(card.locator('h3')).toHaveText('Texas Department of Transportation');
+  await expect(card.getByRole('heading', { name: 'Sunset review' })).toBeVisible();
+  const a = (await agency.locator('rect').first().boundingBox())!;
+  const c = (await card.boundingBox())!;
+  const overlaps = a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height;
+  expect(overlaps).toBe(false);
 });
 
 test('the draft banner appears whenever unverified facts are shown', async ({ page }) => {

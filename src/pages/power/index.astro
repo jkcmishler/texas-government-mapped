@@ -10,10 +10,13 @@ const ordered = [...nodes].sort(
   (a, b) => Number(entities.find((e) => e.entity_id === a.id)?.display_order ?? 0) - Number(entities.find((e) => e.entity_id === b.id)?.display_order ?? 0),
 );
 const branchName: Record<string, string> = { executive: 'Executive branch', legislative: 'Legislative branch', judicial: 'Judicial branch' };
-const groups = ['executive', 'legislative', 'judicial'].map((b) => ({ b, items: ordered.filter((n) => n.branch === b && n.id !== 'texas-voters') }));
+const groups = [
+  ...['executive', 'legislative', 'judicial'].map((b) => ({ b, title: branchName[b], items: ordered.filter((n) => n.branch === b && n.group === 'core' && n.id !== 'texas-voters') })),
+  { b: 'agencies', title: 'Selected state agencies', items: ordered.filter((n) => n.group === 'agency') },
+];
 const voters = ordered.find((n) => n.id === 'texas-voters');
 const allLines = (n: (typeof nodes)[number]): [string, Line[]][] => [
-  ['How chosen', n.chosen], ['Roles', n.roles], ['Powers', n.powers],
+  ['How chosen', n.chosen], ['Roles', n.roles], ['Powers', n.powers], ['Sunset review', n.sunset],
 ];
 const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
 ---
@@ -43,7 +46,9 @@ const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
       <p class="scope">
         This draft covers powers set by the Texas Constitution and state law. It does not yet
         include powers that come from the House and Senate rules, which each chamber adopts at
-        the start of a session.
+        the start of a session. The agencies shown are a first selection, not every state agency.
+        A "Sunset" tag shows the year an agency is abolished under the Texas Sunset Act unless
+        the Legislature continues it.
       </p>
 
       <section class="text-version" aria-labelledby="tv">
@@ -57,7 +62,7 @@ const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
         )}
         {groups.map((g) => g.items.length > 0 && (
           <>
-            <h3 class={`tv-branch tv-${g.b}`}>{branchName[g.b]}</h3>
+            <h3 class={`tv-branch tv-${g.b}`}>{g.title}</h3>
             {g.items.map((n) => (
               <article class="tv-item" id={`entity-${n.id}`}>
                 <h4>{n.name}</h4>
@@ -79,7 +84,7 @@ const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
       <section class="sources" aria-labelledby="src-h">
         <h2 id="src-h">Sources for this page</h2>
         <ol>
-          {[...new Map(nodes.flatMap((n) => [n.summary, ...n.chosen, ...n.roles, ...n.powers]).filter(Boolean).map((l) => [l!.ref.id, l!.ref])).values()].map((r) => (
+          {[...new Map(nodes.flatMap((n) => [n.summary, ...n.chosen, ...n.roles, ...n.powers, ...n.sunset]).filter(Boolean).map((l) => [l!.ref.id, l!.ref])).values()].map((r) => (
             <li id={`fact-${r.id}`}>
               <span class="src-title">{r.sourceTitle}, {r.locator}.</span>
               {r.status === 'needs_verification' && <span class="badge">Unverified draft</span>}
@@ -104,7 +109,7 @@ const checked = entities.map((e) => e.check1_date).sort().at(-1) ?? '';
   .scope { max-width: 44rem; color: var(--muted); font-size: 1rem; margin-top: 1rem; }
   .text-version, .sources { max-width: 46rem; margin-top: 3rem; }
   .tv-branch { margin-top: 2rem; padding-bottom: .3rem; border-bottom: 2px solid; }
-  .tv-executive { border-color: #0f7a5c; } .tv-legislative { border-color: #b06a00; } .tv-judicial { border-color: #7d4aa6; }
+  .tv-agencies { border-color: var(--ink); } .tv-executive { border-color: #0f7a5c; } .tv-legislative { border-color: #b06a00; } .tv-judicial { border-color: #7d4aa6; }
   .tv-item { border-bottom: 1px solid var(--rule); padding: .6rem 0 .8rem; }
   .tv-item h4 { margin: .4rem 0 .2rem; font-size: 1.1rem; }
   .tv-item p { margin: .2rem 0; }
