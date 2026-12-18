@@ -5,6 +5,11 @@
 {
   "name": "texas-government-mapped",
   "compatibility_date": "2026-12-18",
+  // Serve the live site on the free *.workers.dev address.
+  "workers_dev": true,
+  // Give each non-main branch its own Preview link on workers.dev. Preview links are public
+  // to anyone who has the address, and carry a "noindex" header so search engines skip them.
+  "preview_urls": true,
   "assets": {
     "directory": "./dist"
   }
