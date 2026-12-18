@@ -693,6 +693,9 @@ updates them when special sessions are called.
 - [ ] All scheduled jobs have run successfully at least once
 - [ ] Optional advisory read: one reporter and one former legislative staffer from each party
 - [ ] Katherine gives final OK, and the site is merged to `main`
+- [ ] Unlock the live site: in Cloudflare, Worker > **Access**, change "All traffic" to
+      **Previews only** (Previews stay behind the sign-in). Then open the live address in a
+      private browser window to confirm it loads without a sign-in
 
 ---
 

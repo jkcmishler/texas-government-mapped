@@ -5,9 +5,14 @@ The plan is in `docs/BUILD_MANUAL.md`; the rules are in `CLAUDE.md`.
 
 ## Where we are
 
-**Current phase:** Phase 0 (setup). The local part is done. The online part (GitHub,
-Cloudflare, branch protection) is waiting on Katherine's decisions; see "Waiting on
-Katherine" below.
+**Current phase:** Phase 0 (setup). All three "done when" checks have passed. Remaining: Katherine
+looks at the preview after signing in, then merges `phase-0-setup` into `main` through a pull
+request. After that, Phase 1.
+
+- GitHub repository (public): https://github.com/jkcmishler/texas-government-mapped
+- Work branch: `phase-0-setup`
+- Live address (behind a Cloudflare Access sign-in until launch):
+  https://texas-government-mapped.jkcorleymishler.workers.dev/
 
 ## Phase checklist
 
@@ -29,9 +34,9 @@ Katherine" below.
 | Folder structure from §4 | Done, Dec. 18, 2026 | Folders created; empty ones hold a `.gitkeep` file so git keeps them |
 | `npm run dev` shows a placeholder home page | Done, Dec. 18, 2026 | Opened http://localhost:4321/ and saw the placeholder page |
 | `docs/PROGRESS.md` exists | Done, Dec. 18, 2026 | This file |
-| GitHub repository created | **Not started**: needs Katherine's decisions | |
-| Cloudflare Workers connected; a branch push creates a Preview link | **Not started**: needs a Cloudflare account. Settings file `wrangler.jsonc` is ready | `npx wrangler deploy --dry-run` found and packaged the built site (19 files), Dec. 18, 2026 |
-| `main` is protected | **Not started**: needs the repository first | |
+| GitHub repository created | Done, Dec. 18, 2026 | Public repo `jkcmishler/texas-government-mapped`; `main` and `phase-0-setup` pushed |
+| Cloudflare Workers connected; a branch push creates a Preview link | Done, Dec. 18, 2026 (Katherine to confirm by eye) | Push of `phase-0-setup` commit 5d211f6 gave a successful Workers Builds check on GitHub, built as Preview `phase-0-setup`. Preview link: https://phase-0-setup-texas-government-mapped.jkcorleymishler.workers.dev/ . Without sign-in it redirects to the Cloudflare Access login, as intended. (From outside, a made-up preview name also redirects to the login, so seeing the page needs Katherine to sign in) |
+| `main` is protected | Done, Dec. 18, 2026 | GitHub ruleset "Protect main (publishing gate)" (id 29944844). GitHub's rules check for `main` lists: no deletion, no force-overwrite, changes only through a pull request; the work branch has no rules |
 
 ## Versions installed (checked against npm on Dec. 18, 2026)
 
@@ -52,9 +57,6 @@ Katherine" below.
   to tidy SVG images. The only offered fix downgrades Astro to version 5, which is not
   acceptable. The risk is low (it only touches our own SVG files during the build, never
   visitor input). Recheck when Astro updates.
-- An extra copy of the installed packages sits in `node_modules.nosync/` (about 290 MB) from
-  a first setup attempt. iCloud skips it and git ignores it. It can be deleted with
-  Katherine's OK.
 
 ## Session log
 
@@ -101,13 +103,63 @@ Katherine" below.
 **Next:** Katherine's decisions below, then create the GitHub repository, connect Cloudflare,
 and protect `main`.
 
+### Dec. 18, 2026: GitHub repository and branch protection
+Katherine approved: a public repository, the GitHub "noreply" commit email, and putting the
+placeholder page live once Cloudflare is connected.
+- Before publishing, removed the name of Katherine's employer from `CLAUDE.md` (reworded
+  to "separate day job" with the same instructions) and folded local history into a single
+  commit so the old wording was never pushed. Added a rule to `CLAUDE.md`: no personal
+  details in committed files. Checked: no commit in the history mentions the employer;
+  the only author address is the noreply one.
+- Created https://github.com/jkcmishler/texas-government-mapped (public) and pushed `main`
+  and `phase-0-setup`.
+- Turned on a ruleset for `main`: no deletion, no force-overwrite, and changes only through
+  a pull request. Required approvals are set to 0 because GitHub never lets people approve
+  their own pull requests, and pull requests made by Claude Code count as Katherine's.
+  The gate is that Katherine herself clicks **Merge**; Claude Code still never merges
+  without her OK. No one bypasses the rules, including the repository owner.
+- Not yet added: a required "checks must pass" rule. Add it once there are automated
+  checks on GitHub (Cloudflare build check now; `deploy.yml` in Phase 6).
+- `docs/BUILD_MANUAL.md` §7.5 ("Leads to verify") is now publicly readable in the
+  repository. It is clearly labeled as unverified leads, not facts.
+
+### Dec. 18, 2026: cleanup
+- With Katherine's OK, deleted the spare package copy in `node_modules.nosync/`. The build
+  still succeeds.
+- Added `.node-version` (24) so Cloudflare's build uses the same Node.js major version as
+  this Mac. (Cloudflare's build image preinstalls Node 22.23.4 and 24.22.1; Astro 7 needs
+  22.23.4 or later.)
+
+### Dec. 18, 2026: previews behind a sign-in
+- Katherine wants Preview links to require a sign-in. Plan (from Cloudflare's "Cloudflare
+  Access" docs for Workers, checked Dec. 18, 2026): set up Cloudflare Zero Trust on the
+  free plan (Cloudflare asks for payment details even on the free plan, but does not charge),
+  then Worker > **Access** tab > **Protect this Worker behind Access** > policy
+  **Cloudflare account** (only members of Katherine's Cloudflare account can sign in).
+- Katherine then decided to lock the **live site too** until launch: choose **All traffic**
+  (live site and Previews), not "Previews only". At launch, switch it to **Previews only**.
+  This step is in the launch checklist in `docs/BUILD_MANUAL.md` §12.
+- Later effect to remember: automated tests that open Preview links (Phase 5–6) will need a
+  Cloudflare Access service token stored as a GitHub Secret. Advisory readers who need to see
+  a preview must be added to the Access policy by email.
+
+### Dec. 18, 2026: Cloudflare connected
+- Katherine created the Cloudflare account, connected the GitHub repository with Workers
+  Builds, and turned on Cloudflare Access (Zero Trust free plan) for **All traffic** with the
+  **Cloudflare account** policy.
+- First build had no build command ("None"); Katherine set it to `npm run build`, and the
+  retried build of `main` succeeded.
+- Live address: https://texas-government-mapped.jkcorleymishler.workers.dev/ . Checked with
+  `curl`: a visitor who is not signed in is redirected (HTTP 302) to the Access login page and
+  receives none of the site's content.
+- First Preview build failed: `npx wrangler preview` requires a `previews` block in
+  `wrangler.jsonc` (it may be empty). Added `"previews": {}`; the next Preview build passed.
+- Not yet on `main`: `workers_dev`, `preview_urls`, `previews` and `.node-version`. They take
+  effect on the live site once `phase-0-setup` is merged.
+
 ## Waiting on Katherine
 
-1. Public or private GitHub repository (recommended: public).
-2. Which email the public commit history shows (recommended: GitHub's private "noreply"
-   address, already set for this repository only).
-3. OK to push a first commit to `main`, which will put the placeholder page live on a
-   Cloudflare `*.workers.dev` address.
-4. Create a free Cloudflare account (she does this herself).
-
-(Decided Dec. 18, 2026: host on Cloudflare Workers, not Pages.)
+1. Open the Preview link, sign in, and confirm it shows the placeholder page:
+   https://phase-0-setup-texas-government-mapped.jkcorleymishler.workers.dev/
+2. Merge `phase-0-setup` into `main` through a pull request (Claude Code opens it; Katherine
+   clicks **Merge**).
