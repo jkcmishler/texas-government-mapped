@@ -54,9 +54,6 @@ needs Katherine to create a free Cloudflare account. See "Waiting on Katherine" 
   to tidy SVG images. The only offered fix downgrades Astro to version 5, which is not
   acceptable. The risk is low (it only touches our own SVG files during the build, never
   visitor input). Recheck when Astro updates.
-- An extra copy of the installed packages sits in `node_modules.nosync/` (about 290 MB) from
-  a first setup attempt. iCloud skips it and git ignores it. It can be deleted with
-  Katherine's OK.
 
 ## Session log
 
@@ -123,10 +120,16 @@ placeholder page live once Cloudflare is connected.
 - `docs/BUILD_MANUAL.md` §7.5 ("Leads to verify") is now publicly readable in the
   repository. It is clearly labeled as unverified leads, not facts.
 
+### Dec. 18, 2026: cleanup
+- With Katherine's OK, deleted the spare package copy in `node_modules.nosync/`. The build
+  still succeeds.
+- Added `.node-version` (24) so Cloudflare's build uses the same Node.js major version as
+  this Mac. (Cloudflare's build image preinstalls Node 22.23.4 and 24.22.1; Astro 7 needs
+  22.23.4 or later.)
+
 ## Waiting on Katherine
 
 1. Create a free Cloudflare account at cloudflare.com, then tell Claude Code. Next steps:
    connect the GitHub repository in Workers Builds (settings listed in the Workers session
    entry above), confirm the placeholder deploys from `main`, then push a test branch and
    confirm it gets a Preview link.
-2. OK to delete the spare package copy in `node_modules.nosync/` (about 290 MB).
