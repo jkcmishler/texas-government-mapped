@@ -12,6 +12,9 @@
   // sign-in, set in the dashboard: Worker > Access > "All traffic". At launch, switch it to
   // "Previews only" so the live site becomes public and Previews stay behind the sign-in.
   "preview_urls": true,
+  // Required by `npx wrangler preview` (Cloudflare's branch Previews). Empty means Previews
+  // use the same settings as the live site; there are no variables or secrets to set yet.
+  "previews": {},
   "assets": {
     "directory": "./dist"
   }
