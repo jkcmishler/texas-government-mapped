@@ -7,9 +7,10 @@
   "compatibility_date": "2026-12-18",
   // Serve the live site on the free *.workers.dev address.
   "workers_dev": true,
-  // Give each non-main branch its own Preview link on workers.dev. Previews sit behind a
-  // Cloudflare Access sign-in (set in the dashboard: Worker > Access > "Previews only"),
-  // and carry a "noindex" header so search engines skip them.
+  // Give each non-main branch its own Preview link on workers.dev (with a "noindex" header).
+  // Until launch, the whole Worker (live site and Previews) sits behind a Cloudflare Access
+  // sign-in, set in the dashboard: Worker > Access > "All traffic". At launch, switch it to
+  // "Previews only" so the live site becomes public and Previews stay behind the sign-in.
   "preview_urls": true,
   "assets": {
     "directory": "./dist"

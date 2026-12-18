@@ -131,9 +131,11 @@ placeholder page live once Cloudflare is connected.
 - Katherine wants Preview links to require a sign-in. Plan (from Cloudflare's "Cloudflare
   Access" docs for Workers, checked Dec. 18, 2026): set up Cloudflare Zero Trust on the
   free plan (Cloudflare asks for payment details even on the free plan, but does not charge),
-  then Worker > **Access** tab > **Protect this Worker behind Access** > **Previews only** >
-  policy **Cloudflare account** (only members of Katherine's Cloudflare account can sign
-  in). The live site stays public.
+  then Worker > **Access** tab > **Protect this Worker behind Access** > policy
+  **Cloudflare account** (only members of Katherine's Cloudflare account can sign in).
+- Katherine then decided to lock the **live site too** until launch: choose **All traffic**
+  (live site and Previews), not "Previews only". At launch, switch it to **Previews only**.
+  This step is in the launch checklist in `docs/BUILD_MANUAL.md` §12.
 - Later effect to remember: automated tests that open Preview links (Phase 5–6) will need a
   Cloudflare Access service token stored as a GitHub Secret. Advisory readers who need to see
   a preview must be added to the Access policy by email.
